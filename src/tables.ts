@@ -700,7 +700,7 @@ export const sizes = keys(HitDies)
 
 export const dies_avg = {
   d2: 1,
-  d3: 1.5,
+  d3: 2,
   d4: 2.5,
   d6: 3.5,
   d8: 4.5,
