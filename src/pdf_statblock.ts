@@ -1,11 +1,11 @@
-import { keys } from "rambda"
+import { AbilityNames } from "./model.js"
 import * as tables from "./tables.js"
 import { StatBlock, Abilities, SavingThrows, modToAbilityScore } from "./model.js"
 import * as model from "./model.js"
 import { formatModScore, formatString } from "./components/utils.js"
 
 function savingThrows(s: SavingThrows): string {
-  const result = []
+  const result: string[] = []
 
   for (let i of s) {
     result.push(`${i[1]} ${formatModScore(i[0])}`)
@@ -22,7 +22,7 @@ function stats(s: Abilities): string {
   let result = ""
 
   // str
-  for (let i of ["str", "dex", "con", "int", "wis", "cha"]) {
+  for (let i of ["str", "dex", "con", "int", "wis", "cha"] as AbilityNames[]) {
     result += modToAbilityScore(s[i])
     result += ` (${formatModScore(s[i])}) `
   }
@@ -34,7 +34,10 @@ function properties(props: Partial<model.Properties>) {
   const results: string[] = []
   for (let key in props) {
     const t = formatString(key)
-    results.push(`${t}: ${props[key].map(formatString).join(", ")}`)
+    const list = props[key as keyof model.Properties]
+    if (list) {
+      results.push(`${t}: ${list.map(formatString).join(", ")}`)
+    }
   }
 
   return results.join("\n")
@@ -42,7 +45,7 @@ function properties(props: Partial<model.Properties>) {
 
 function spellcasting(sb: StatBlock): string {
   const role = tables.roles[sb.role]
-  const spellcastingAbilities = []
+  const spellcastingAbilities: string[] = []
   for (let i in role.stat_priorities) {
     if (["int", "wis", "cha"].indexOf(role.stat_priorities[i]) > -1) {
       spellcastingAbilities.push(role.stat_priorities[i])
@@ -58,7 +61,7 @@ ${spellcastingAbilities[0]} (spell save DC ${sb.spell_dc[0]}) and \
 ${spellcastingAbilities[1]} (spell save DC ${sb.spell_dc[1]}).
 `
 
-  const spells: string[][] = sb.spells.reduce((res, spell) => {
+  const spells: string[][] = sb.spells.reduce((res: string[][], spell) => {
     if (res[spell.times]) {
       res[spell.times].push(spell.name)
       return res
@@ -86,16 +89,17 @@ function attacks(sb: StatBlock): string {
   let results = "Attacks\n"
 
   let hitModifier = 0
-  let bestAbility = "str"
+  let bestAbility: string = "str"
   for (let ability in sb.ability_modifiers) {
-    if (sb.ability_modifiers[ability] > hitModifier) {
-      hitModifier = sb.ability_modifiers[ability]
+    const key = ability as AbilityNames
+    if (sb.ability_modifiers[key] > hitModifier) {
+      hitModifier = sb.ability_modifiers[key]
       bestAbility = ability
     }
   }
 
   if (sb.multiattacks) {
-    const multiattackNames = sb.attacks.reduce((res, a) => {
+    const multiattackNames = sb.attacks.reduce((res: Record<string, string>, a) => {
       res[a.id] = a.name
       return res
     }, {})

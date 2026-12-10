@@ -1,17 +1,17 @@
 import sourcemaps from "rollup-plugin-include-sourcemaps"
-import typescript from '@rollup/plugin-typescript'
-import { nodeResolve } from '@rollup/plugin-node-resolve';
-import commonjs from '@rollup/plugin-commonjs';
+import typescript from "@rollup/plugin-typescript"
+import { nodeResolve } from "@rollup/plugin-node-resolve"
+import commonjs from "@rollup/plugin-commonjs"
 
 export default {
-  input: "src/index.ts",
+  input: "src/standalone.ts",
   output: {
     sourcemap: true,
-    file: "module.js",
-    format: "iife"
+    file: "standalone.js",
+    format: "iife",
   },
   plugins: [
-    typescript(),
+    typescript({ tsconfig: "./tsconfig.json", noEmitOnError: false }),
     nodeResolve(),
     commonjs(),
     sourcemaps(),

@@ -1,5 +1,14 @@
 import b from "bss"
 
+/**
+ * Compose bss class names into a single CSS class-name string. The bss builder
+ * is a tagged template and `builder + builder` would be a runtime string
+ * coercion; TypeScript does not allow `+` on two builder objects, so use this
+ * helper to join them into a `string`.
+ */
+const cls = (...names: Array<{ style: string } | string>): string =>
+  names.map((n) => (typeof n === "string" ? n : n.style)).join("")
+
 const colors = {
   red: "rgb(125, 52, 37)",
   lightred: "#db5f5f",
@@ -94,93 +103,93 @@ const style_base = {
 
 export const style = {
   ...style_base,
-  textarea: style_base.input + b`
+  textarea: cls(style_base.input, b`
     resize vertical
-  `,
-  select: style_base.select + style_base.input,
-  select_block: b``,
-  button: style_base.input + b`
+  `),
+  select: cls(style_base.select, style_base.input),
+  select_block: cls(b``),
+  button: cls(style_base.input, b`
     border 2px solid ${colors.red}
     font-weight bolder
     font-style italic
     background inherit
     color ${colors.lightgrey}
-  `,
-  abilities_block: b`
+  `),
+  abilities_block: cls(b`
     display flex
     flex-direction row
     justify-content center
     align-items stretch
     align-content center
-  `,
-  ability_modifiers: b`
+  `),
+  ability_modifiers: cls(b`
     display flex
     flex-direction column
     align-content center
     text-align center
     margin 0 0.8rem
-  `,
-  ability_modifier_stat: b`
+  `),
+  ability_modifier_stat: cls(b`
     fs 1.4rem
     fw bolder
     font-variant small-caps
-  `,
-  ability_modifier_score: b`
+  `),
+  ability_modifier_score: cls(b`
     font-size 1.3em
   `.$hover`
     b ${colors.grey}
-  `,
+  `),
 
-  actions_block: b`
+  actions_block: cls(b`
     display grid
     grid-template-columns 1fr 1fr 1fr
     grid-template-rows auto
     grid-column-gap 2rem
-  `,
-  action_block: b`
+  `),
+  action_block: cls(b`
     align-self start
     display grid
     grid-template-columns 1fr 1fr 1fr
     grid-template-rows auto
     grid-column-gap 0.6rem
     grid-row-gap 0.8rem
-  `,
-  action_cell: b`
+  `),
+  action_cell: cls(b`
     align-self start
     margin 0
     padding 0.6rem 0
-  `,
-  action_cell_wide: b`
+  `),
+  action_cell_wide: cls(b`
     align-self start
     grid-column 1 / 4
     margin 0
     padding 0.6rem 0
-  `,
+  `),
 
-  spells_block: b`
+  spells_block: cls(b`
     display grid
     grid-template-columns 1fr 1fr
     grid-template-rows auto
     grid-column-gap 2rem
-  `,
-  spell_block: b`
+  `),
+  spell_block: cls(b`
     align-self start
     display grid
     grid-template-columns 1fr 1fr 1fr
     grid-template-rows auto
     grid-column-gap 0.6rem
     grid-row-gap 0.8rem
-  `,
+  `),
 
-  select_tag_component: b`
+  select_tag_component: cls(b`
     min-width 16rem
-  `,
-  main: b`
+  `),
+  main: cls(b`
     ff Arial, sans-serif
     fs 1.0rem
     lh 1.6rem
-  `,
-  permalink: b`
+  `),
+  permalink: cls(b`
     font-weight bold
     font-style italic
     color ${colors.red}
@@ -189,26 +198,26 @@ export const style = {
   `.$active`
   `.$visited`
     color ${colors.lightred}
-  `,
+  `),
 
-  base_properties: b`
+  base_properties: cls(b`
     display grid
     grid-template-columns 1fr 1fr
-  `,
+  `),
 
-  compendium_header: b`
+  compendium_header: cls(b`
     padding-top: 0.6rem
     padding-bottom: 0.6rem
-  `,
-  compendium_row: b`
+  `),
+  compendium_row: cls(b`
     display grid
     grid-template-columns repeat(6, 1fr) 2rem
-  `,
-  compendium_cell: b`
+  `),
+  compendium_cell: cls(b`
     justify-self: stretch
     align-self: center
     padding-left: 0.6rem
-  `,
+  `),
 } as const
 
 export const grid = {
@@ -249,9 +258,9 @@ export const el: { [key: string]: string } = {
   base_properties: "div" + style.base_properties,
 
   compendium: "div",
-  compendium_header: style.light_bg + style.compendium_header + style.compendium_row,
-  compendium_row: "" + style.hilight_bg + style.compendium_row,
-  compendium_cell: "" + style.compendium_cell,
+  compendium_header: cls(style.light_bg, style.compendium_header, style.compendium_row),
+  compendium_row: cls(style.hilight_bg, style.compendium_row),
+  compendium_cell: cls(style.compendium_cell),
 
   property_block: "div.property_block",
   property_line: "div.property_line",

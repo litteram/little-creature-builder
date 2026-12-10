@@ -4,7 +4,6 @@
   "version": "0.1.0",
   "author": "zenlor",
   "license": "MIT",
-  "main": "app/index.js",
   "scripts": {
     "build": "npx rollup -c rollup.config.js -i src/standalone.ts -o standalone.js && npx rollup -c rollup.config.js -o module.js"
   },
@@ -15,14 +14,12 @@
     "@rollup/plugin-typescript": "^11.0.0",
     "@types/mithril": "^2.0.12",
     "bss": "^1.6.4",
-    "crc": "^4.3.2",
     "jsoncrush": "^1.1.8",
     "live-server": "^1.2.2",
     "mithril": "^2.2.2",
     "rambda": "^7.5.0",
     "rollup": "^3.20.2",
     "rollup-plugin-include-sourcemaps": "^0.7.0",
-    "rollup-plugin-typescript2": "^0.34.1",
     "tslib": "^2.5.0",
     "typescript": "^5.0.3",
     "typescript-language-server": "^3.3.1"

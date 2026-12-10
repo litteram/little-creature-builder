@@ -1,16 +1,18 @@
-function fnProperty(fn: (x: number, y: number) => number, base: number, prop: string, objs): number {
-  return Math.ceil(objs.map((o) => o[prop]).reduce(fn, base))
+type NumericRecord = Record<string, number | readonly number[] | readonly unknown[]>
+
+function fnProperty(fn: (x: number, y: number) => number, base: number, prop: string, objs: NumericRecord[]): number {
+  return Math.ceil(objs.map((o) => o[prop] as number).reduce(fn, base))
 }
 
-export function mulp(prop: string, ...objs) {
+export function mulp(prop: string, ...objs: NumericRecord[]) {
   return fnProperty((a, b) => a * b, 1, prop, objs)
 }
 
-export function sump(prop: string, ...objs): number {
+export function sump(prop: string, ...objs: NumericRecord[]): number {
   return fnProperty((a, b) => a + b, 0, prop, objs)
 }
 
-export function subp(prop: string, ...objs): number {
+export function subp(prop: string, ...objs: NumericRecord[]): number {
   return fnProperty((a, b) => a - b, 0, prop, objs)
 }
 
@@ -22,7 +24,7 @@ function rnd(i: number) {
   return Math.floor(Math.random() * i) + 1
 }
 export const dices = {
-  dx(i) {
+  dx(i: number) {
     return rnd(i)
   },
   d8() {

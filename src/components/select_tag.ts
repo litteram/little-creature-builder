@@ -13,7 +13,7 @@ interface Attrs {
   onchange(s: string[]): void
 }
 
-export const SelectTag: m.Comp<Attrs> = {
+export const SelectTag: m.Component<Attrs> = {
   view({ attrs: { label, name, choices, selected, onchange } }) {
     const items = choices
       .filter((i: string) => selected.indexOf(i) < 0)
@@ -24,8 +24,8 @@ export const SelectTag: m.Comp<Attrs> = {
         style: style.select_tag_component,
         name,
         label,
-        current: "",
-        choices: formatChoices(items),
+        current: "" as string | number,
+        choices: formatChoices(items) as [string | number, string][],
         onchange(val: string) {
           onchange(selected.concat(val))
         },

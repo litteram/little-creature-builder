@@ -1,6 +1,6 @@
 import m from "mithril"
 import { map, keys, range, values, slice } from "rambda"
-import { state, StatBlock } from "./model.js"
+import { state, StatBlock, AbilityNames } from "./model.js"
 import * as model from "./model.js"
 import * as tables from "./tables.js"
 
@@ -28,7 +28,7 @@ const NameEditorComponent: m.Component = {
   }
 }
 
-const AbilityModifierComponent: m.Component<{ mod: string }> = {
+const AbilityModifierComponent: m.Component<{ mod: AbilityNames }> = {
   view({ attrs: { mod } }) {
     const score = model.state.current.ability_modifiers[mod]
 
@@ -42,8 +42,9 @@ const AbilityModifierComponent: m.Component<{ mod: string }> = {
 
 const BaseProperty: m.Component = {
   view({ children }) {
-    const title = children[0]
-    const value = slice(1, Infinity, children as Array<string>)
+    const kids = (Array.isArray(children) ? children : [children]) as Array<m.Child>
+    const title = kids[0]
+    const value = slice(1, Infinity, kids)
     return m(el.property_line,
       m("b", title),
       ": ",
@@ -105,7 +106,6 @@ const MultiAttacks: m.Component<{ sb: StatBlock }> = {
 const AttackComponent: m.Component<{ attack: model.Attack }> = {
   view({ attrs: { attack } }) {
     const dmg = model.attackDamage(attack)
-    console.log("attack reach: ", attack.reach)
     return m(el.action_block,
       { key: attack.id },
       m(el.input + style.action_cell_wide, {
@@ -113,9 +113,10 @@ const AttackComponent: m.Component<{ attack: model.Attack }> = {
         placeholder: "name",
         value: attack.name,
         onchange(e: Event) {
+          const input = e.target as HTMLInputElement
           model.attack.set({
             ...attack,
-            name: e.target['value'],
+            name: input.value,
           })
         }
       }),
@@ -136,7 +137,7 @@ const AttackComponent: m.Component<{ attack: model.Attack }> = {
       m(Select, {
         style: style.action_cell,
         name: "die_num",
-        current: attack.die_num,
+        current: attack.die_num as string | number,
         choices: formatChoices(range(1, 21)),
         onchange(die_num) {
           model.attack.set({
@@ -149,12 +150,12 @@ const AttackComponent: m.Component<{ attack: model.Attack }> = {
       m(Select, {
         style: style.action_cell,
         name: "die",
-        current: attack.die,
+        current: attack.die as string | number,
         choices: formatChoices(tables.dies),
         onchange(die) {
           model.attack.set({
             ...attack,
-            die,
+            die: die as model.Die,
           })
         }
       }),
@@ -176,12 +177,12 @@ const AttackComponent: m.Component<{ attack: model.Attack }> = {
         style: style.action_cell_wide,
         name: "type",
         label: "Damage",
-        current: attack.type,
+        current: attack.type as string | number,
         choices: formatChoices(tables.damage_types),
-        onchange(type: model.DamageType) {
+        onchange(type: string) {
           model.attack.set({
             ...attack,
-            type,
+            type: type as model.DamageType,
           })
         }
       }),
@@ -190,7 +191,7 @@ const AttackComponent: m.Component<{ attack: model.Attack }> = {
         style: style.action_cell_wide,
         name: "reach",
         label: "Reach",
-        current: attack.reach,
+        current: attack.reach as string | number,
         choices: range(1, 7).map(x => [x * 5, x * 5 + " ft."]) as [number, string][],
         onchange(reach: string) {
           model.attack.set({
@@ -392,7 +393,7 @@ const ExportSimpleCreature: m.Component = {
       }),
 
       m(el.button, {
-        onclick(e: Event) {
+        onclick() {
           navigator.clipboard.writeText(copyText)
         }
       }, "copy json to clipboard"),
@@ -429,7 +430,7 @@ const StatBlockComponent: m.Component = {
       m(el.hr),
       m(el.name_editor, m(NameEditorComponent)),
 
-      m(el.property_line, { class: grid.container(6) },
+      m(el.property_line, { class: grid.container(6).style },
         m(SelectLabel, {
           name: "level",
           label: "Level",
@@ -459,7 +460,7 @@ const StatBlockComponent: m.Component = {
         m(SelectLabel, {
           name: "size",
           label: "Size",
-          onchange(val: string) { state.set({ size: val }) },
+          onchange(val: string) { state.set({ size: val as keyof typeof tables.HitDies }) },
           current: state.current.size,
           choices: formatChoices(tables.sizes),
         }),
@@ -500,7 +501,7 @@ const StatBlockComponent: m.Component = {
       m(el.hr),
       m(el.abilities_block,
         map((mod) => m(AbilityModifierComponent, { mod }),
-          ["str", "dex", "con", "int", "wis", "cha"]),
+          ["str", "dex", "con", "int", "wis", "cha"] as AbilityNames[]),
       ),
 
       m(el.hr),

@@ -1,13 +1,7 @@
 import m from 'mithril'
-import Stream from 'mithril/stream'
 import b from 'bss'
 
-interface Attrs {
-  points: number[][]
-  style: string
-}
-
-export function StatHex(): m.Component<{ score: number[] }> {
+export const StatHex: m.Component<{ score: number[] }> = (() => {
   const radius = 50
   const size = {
     width: radius * 2,
@@ -18,15 +12,10 @@ export function StatHex(): m.Component<{ score: number[] }> {
   const sin = Math.sin(Math.PI / 6)
   const cos = Math.cos(Math.PI / 6)
 
-  const points: Stream<number[][]> = Stream([])
   const style = b`
     fill rgb(90,90,90)
     stroke-width 1
     stroke rgb(90,45,45)
-  `.style
-  const hud_style = b`
-    stroke rgba(100, 100, 100, 0.5)
-    stroke-width 2
   `.style
 
   function score2points(score: number[]): number[][] {
@@ -66,14 +55,13 @@ export function StatHex(): m.Component<{ score: number[] }> {
 
   return {
     view({ attrs: { score } }) {
-      points(score2points(score))
       return m("svg",
         { ...size },
         m("polygon", {
-          points: points().map((s) => s.join(',')).join(' '),
+          points: score2points(score).map((s) => s.join(',')).join(' '),
           style,
         }),
       )
     }
   }
-}
+})()

@@ -709,7 +709,7 @@ export const dies_avg = {
   d20: 10.5,
 } as const
 
-export const dies = keys(dies_avg)
+export const dies = keys(dies_avg) as (keyof typeof dies_avg)[]
 
 export const dies_max = dies.map((i) => i.replace(/[^\d]/, "")).map(parseInt)
 
