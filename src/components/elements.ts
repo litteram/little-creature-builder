@@ -1,14 +1,13 @@
 import b from "bss"
 
 /**
- * Compose bss class names into a single CSS class-name string. The bss builder
- * has a custom `toString` (class name, no leading dot) and `valueOf` (with
- * dot), so `String(n)` yields the class name and `+` between builders works
- * at runtime. TypeScript does not allow `+` on two builder objects, so use
- * this helper to join them into a `string`.
+ * Compose bss class names into a mithril selector/class fragment. The bss
+ * builder's `toString` has no leading dot and `valueOf` does; this helper
+ * prepends the dot per token so `"div" + cls(a, b)` => "div.a.b" and
+ * `m(".a.b")` => div.a.b. String inputs are already-dotted cls() results.
  */
 const cls = (...names: Array<object | string>): string =>
-  names.map((n) => (typeof n === "string" ? n : String(n))).join(".")
+  names.map((n) => (typeof n === "string" ? n : "." + String(n))).join("")
 
 const colors = {
   red: "rgb(125, 52, 37)",

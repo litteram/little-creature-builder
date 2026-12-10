@@ -31,7 +31,10 @@ interface Attrs {
 
 export const Select: m.Component<Attrs> = {
   view({ attrs: { name, current, choices, onchange, preventDefault, label, style, id } }) {
-    const selectedIndex = choices.map(i => String(i[0])).indexOf(String(current)) + 1
+    const idx = choices.map(i => String(i[0])).indexOf(String(current))
+    // +1 skips the placeholder option; -1 (unknown value) must NOT select the
+    // disabled placeholder, which would fire onchange("_label") => NaN state.
+    const selectedIndex = idx < 0 ? 0 : idx + 1
 
     return m(
       el.select + (style || ""),
@@ -56,11 +59,14 @@ export const Select: m.Component<Attrs> = {
   },
 }
 
-export const SelectLabel: m.Component<Attrs> = {
+export const SelectLabel: m.Component<Attrs> & { nextId: number } = {
+  nextId: 0,
   view(vnode) {
-    const id = Math.random().toString(36).slice(6)
+    // Deterministic, collision-free id: select-blocks carry no key of their
+    // own, so Math.random() ids both churn on redraw and can collide.
+    const id = "sl-" + (SelectLabel.nextId++)
     return m(el.select_block,
       m(el.label, { for: id }, vnode.attrs.label),
       m(Select, { id, ...vnode.attrs }))
-  }
+  },
 }

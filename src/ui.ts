@@ -109,7 +109,7 @@ const AttackComponent: m.Component<{ attack: model.Attack }> = {
     const dmg = model.attackDamage(attack)
     return m(el.action_block,
       { key: attack.id },
-      m(el.input + style.action_cell_wide, {
+      m("input" + style.input + style.action_cell_wide, {
         name: "attack",
         placeholder: "name",
         value: attack.name,
@@ -206,7 +206,7 @@ const AttackComponent: m.Component<{ attack: model.Attack }> = {
       m(el.action_cell, "avg: ", m("b", dmg.avg)),
       m(el.action_cell, "min: ", m("b", dmg.min)),
 
-      m(el.remove + style.action_cell_wide, {
+      m(el.remove, {
         onclick() {
           model.attack.remove(attack)
         }
@@ -568,12 +568,12 @@ export const Footer: m.Component = {
     return m("footer",
       m(el.hr),
       m("a", {
-        href: "https://github.com/litteram/little-creature-builder"
+        href: "https://git.sr.ht/~zenlor/little-creature-builder"
       }, "Source"),
       " license: ",
       m("a", {
-        href: "https://github.com/litteram/little-creature-builder/blob/main/LICENSE"
-      }, "ISC"),
+        href: "https://git.sr.ht/~zenlor/little-creature-builder/tree/main/item/LICENSE"
+      }, "MIT"),
     )
   }
 }
