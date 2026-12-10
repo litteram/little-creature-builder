@@ -1,6 +1,6 @@
 {
-  "name": "@zenlor/little-monster-maker",
-  "description": "monster maker for foundryvtt",
+  "name": "@zenlor/little-creature-builder",
+  "description": "creature statblock builder (5e-style), standalone and module",
   "version": "0.1.0",
   "author": "zenlor",
   "license": "MIT",
