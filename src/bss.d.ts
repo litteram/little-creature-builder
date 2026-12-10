@@ -14,6 +14,8 @@ declare module 'bss' {
    * selector form (".abc123").
    */
   readonly style: Record<string, unknown>
+  /** The generated CSS class name **string** (e.g. "abc123"). */
+  readonly class: string
   toString(): string
   valueOf(): string
 

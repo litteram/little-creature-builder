@@ -12,11 +12,11 @@ export const StatHex: m.Component<{ score: number[] }> = (() => {
   const sin = Math.sin(Math.PI / 6)
   const cos = Math.cos(Math.PI / 6)
 
-  const style = b`
+  const style = String(b`
     fill rgb(90,90,90)
     stroke-width 1
     stroke rgb(90,45,45)
-  `.style
+  `.class)
 
   function score2points(score: number[]): number[][] {
     return score.map((s: number, key: number) => {
@@ -59,7 +59,7 @@ export const StatHex: m.Component<{ score: number[] }> = (() => {
         { ...size },
         m("polygon", {
           points: score2points(score).map((s) => s.join(',')).join(' '),
-          style,
+          class: style,
         }),
       )
     }
