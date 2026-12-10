@@ -2621,7 +2621,7 @@
 	};
 
 	function fnProperty(fn, base, prop, objs) {
-	    return Math.ceil(objs.map((o) => o[prop]).reduce(fn, base));
+	    return Math.ceil(objs.map((o) => o[prop] ?? 0).reduce(fn, base));
 	}
 	function mulp(prop, ...objs) {
 	    return fnProperty((a, b) => a * b, 1, prop, objs);
@@ -3604,6 +3604,60 @@
 	    const str = JSONCrush.uncrush(decodeURIComponent(data));
 	    return JSON.parse(str);
 	}
+	const isStr = (x) => typeof x === "string";
+	const isNum = (x) => typeof x === "number" && Number.isFinite(x);
+	const isArr = (x) => Array.isArray(x);
+	const isStrArr = (x) => isArr(x) && x.every(isStr);
+	const isObj = (x) => typeof x === "object" && x !== null && !Array.isArray(x);
+	/**
+	 * Validate externally-supplied creature data (JSON import / permalink) before
+	 * it is merged into state, so malformed input cannot poison the UI. Returns a
+	 * Partial<StatBlock> with only the recognised, well-shaped fields; throws on
+	 * input that is not even object-like.
+	 */
+	function sanitize$1(raw) {
+	    if (!isObj(raw))
+	        throw new Error("creature data must be an object");
+	    const x = raw;
+	    const out = {};
+	    if (isStr(x.name))
+	        out.name = x.name;
+	    if (isStr(x.category))
+	        out.category = x.category;
+	    if (isStr(x.alignment))
+	        out.alignment = x.alignment;
+	    if (isNum(x.level))
+	        out.level = x.level;
+	    if (isStr(x.role) && x.role in roles)
+	        out.role = x.role;
+	    if (isStr(x.modifier) && x.modifier in modifiers)
+	        out.modifier = x.modifier;
+	    if (isStr(x.size) && x.size in HitDies)
+	        out.size = x.size;
+	    if (isArr(x.attacks)) {
+	        out.attacks = x.attacks.filter((a) => isObj(a) && isStr(a.id) && isStr(a.name) && isStr(a.description) &&
+	            isNum(a.die_num) && isStr(a.die) && a.die in dies_avg &&
+	            isNum(a.mod) && isStr(a.type) && isNum(a.reach));
+	    }
+	    if (isArr(x.multiattacks)) {
+	        out.multiattacks = x.multiattacks.filter((a) => isObj(a) && isStr(a.id) && isNum(a.times));
+	    }
+	    if (isArr(x.spells)) {
+	        out.spells = x.spells.filter((s) => isObj(s) && isStr(s.id) && isStr(s.name) && isNum(s.times));
+	    }
+	    if (isObj(x.properties)) {
+	        const props = {};
+	        for (const key of [
+	            "condition_immunities", "condition_weaknesses", "damage_weaknesses",
+	            "damage_resistances", "damage_immunities", "languages", "special_senses",
+	        ]) {
+	            if (isStrArr(x.properties[key]))
+	                props[key] = x.properties[key];
+	        }
+	        out.properties = props;
+	    }
+	    return out;
+	}
 	function readJson(key) {
 	    const raw = localStorage.getItem(key);
 	    if (raw === null)
@@ -3633,6 +3687,10 @@
 	        const data = creature ?? readJson(state.STORE_CURRENT_KEY);
 	        state.current = createCreature(data ?? {});
 	        state.update();
+	    },
+	    /** Load externally-supplied data (JSON import / permalink). */
+	    load(raw) {
+	        state.set(sanitize$1(raw));
 	    },
 	    update() {
 	        state.current = createCreature(state.current);
@@ -4384,11 +4442,12 @@
 
 	/**
 	 * Compose bss class names into a single CSS class-name string. The bss builder
-	 * is a tagged template and `builder + builder` would be a runtime string
-	 * coercion; TypeScript does not allow `+` on two builder objects, so use this
-	 * helper to join them into a `string`.
+	 * has a custom `toString` (class name, no leading dot) and `valueOf` (with
+	 * dot), so `String(n)` yields the class name and `+` between builders works
+	 * at runtime. TypeScript does not allow `+` on two builder objects, so use
+	 * this helper to join them into a `string`.
 	 */
-	const cls = (...names) => names.map((n) => (typeof n === "string" ? n : n.style)).join("");
+	const cls = (...names) => names.map((n) => (typeof n === "string" ? n : String(n))).join(".");
 	const colors = {
 	    red: "rgb(125, 52, 37)",
 	    lightred: "#db5f5f",
@@ -4752,11 +4811,11 @@
 	    const unit = Math.floor(radius / maxScore);
 	    const sin = Math.sin(Math.PI / 6);
 	    const cos = Math.cos(Math.PI / 6);
-	    const style = bss `
+	    const style = String(bss `
     fill rgb(90,90,90)
     stroke-width 1
     stroke rgb(90,45,45)
-  `.style;
+  `.class);
 	    function score2points(score) {
 	        return score.map((s, key) => {
 	            const p = unit * s;
@@ -4793,7 +4852,7 @@
 	        view({ attrs: { score } }) {
 	            return mithril("svg", { ...size }, mithril("polygon", {
 	                points: score2points(score).map((s) => s.join(',')).join(' '),
-	                style,
+	                class: style,
 	            }));
 	        }
 	    };
@@ -4808,6 +4867,18 @@
 	    }
 	};
 
+	function spellcastingInfo(sb) {
+	    const role = roles[sb.role];
+	    const abilities = [];
+	    for (const priority of role.stat_priorities) {
+	        if (["int", "wis", "cha"].indexOf(priority) > -1) {
+	            abilities.push(priority);
+	        }
+	        if (abilities.length == 2)
+	            break;
+	    }
+	    return { abilities, dc: sb.spell_dc ?? [] };
+	}
 	function savingThrows(s) {
 	    const result = [];
 	    for (let i of s) {
@@ -4839,20 +4910,26 @@
 	    return results.join("\n");
 	}
 	function spellcasting(sb) {
-	    const role = roles[sb.role];
-	    const spellcastingAbilities = [];
-	    for (let i in role.stat_priorities) {
-	        if (["int", "wis", "cha"].indexOf(role.stat_priorities[i]) > -1) {
-	            spellcastingAbilities.push(role.stat_priorities[i]);
-	        }
-	        if (spellcastingAbilities.length == 2) {
-	            break;
-	        }
-	    }
-	    let results = `The ${sb.name}'s spellcasting ability is \
-${spellcastingAbilities[0]} (spell save DC ${sb.spell_dc[0]}) and \
-${spellcastingAbilities[1]} (spell save DC ${sb.spell_dc[1]}).
+	    const { abilities, dc } = spellcastingInfo(sb);
+	    let results = "";
+	    if (abilities.length >= 2) {
+	        results += `The ${sb.name}'s spellcasting ability is \
+${abilities[0]} (spell save DC ${dc[0] ?? "?"}) and \
+${abilities[1]} (spell save DC ${dc[1] ?? "?"}).
 `;
+	    }
+	    else if (abilities.length == 1) {
+	        results += `The ${sb.name}'s spellcasting ability is \
+${abilities[0]} (spell save DC ${dc[0] ?? "?"}).
+`;
+	    }
+	    else if (sb.spells.length > 0) {
+	        results += `The ${sb.name} casts spells without a spellcasting ability.
+`;
+	    }
+	    else {
+	        return results;
+	    }
 	    const spells = sb.spells.reduce((res, spell) => {
 	        if (res[spell.times]) {
 	            res[spell.times].push(spell.name);
@@ -4886,7 +4963,7 @@ ${spellcastingAbilities[1]} (spell save DC ${sb.spell_dc[1]}).
 	            bestAbility = ability;
 	        }
 	    }
-	    if (sb.multiattacks) {
+	    if (sb.multiattacks && sb.multiattacks.length > 0) {
 	        const multiattackNames = sb.attacks.reduce((res, a) => {
 	            res[a.id] = a.name;
 	            return res;
@@ -4985,7 +5062,9 @@ ${attacks(sb)}
 	        }), mithril(el.remove, {
 	            key,
 	            onclick() {
-	                sb.multiattacks = sb.multiattacks.filter(a => a.id !== atk.id);
+	                const idx = sb.multiattacks.indexOf(atk);
+	                if (idx >= 0)
+	                    sb.multiattacks.splice(idx, 1);
 	            }
 	        }, "Remove"))));
 	    }
@@ -5224,7 +5303,12 @@ ${attacks(sb)}
 	        }, "copy json to clipboard"), mithril(el.button, {
 	            onclick() {
 	                const val = document.getElementById("littleCreatureJSON").value;
-	                state.set(JSON.parse(val));
+	                try {
+	                    state.load(JSON.parse(val));
+	                }
+	                catch (e) {
+	                    console.error("invalid creature JSON", e);
+	                }
 	            }
 	        }, "import from JSON"), mithril(el.button, {
 	            onclick() {
@@ -5240,7 +5324,7 @@ ${attacks(sb)}
 	};
 	const StatBlockComponent = {
 	    view() {
-	        return mithril(".stat-block", mithril(el.crc, state.current.uid), mithril(el.hr), mithril(el.name_editor, mithril(NameEditorComponent)), mithril(el.property_line, { class: grid.container(6).style }, mithril(SelectLabel, {
+	        return mithril(".stat-block", mithril(el.crc, state.current.uid), mithril(el.hr), mithril(el.name_editor, mithril(NameEditorComponent)), mithril(el.property_line, { class: String(grid.container(6)) }, mithril(SelectLabel, {
 	            name: "level",
 	            label: "Level",
 	            current: state.current.level.toString(),
@@ -5311,7 +5395,7 @@ ${attacks(sb)}
 	        if (vnode.attrs.creature) {
 	            try {
 	                const creature = decode(vnode.attrs.creature);
-	                return state.init(creature);
+	                return state.init(sanitize$1(creature));
 	            }
 	            catch (e) {
 	                console.error(e);
