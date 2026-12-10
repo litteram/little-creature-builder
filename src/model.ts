@@ -265,6 +265,65 @@ export function decode(data: string) {
   return JSON.parse(str)
 }
 
+const isStr = (x: unknown): x is string => typeof x === "string"
+const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x)
+const isArr = (x: unknown): x is unknown[] => Array.isArray(x)
+const isStrArr = (x: unknown): x is string[] => isArr(x) && x.every(isStr)
+const isObj = (x: unknown): x is Record<string, unknown> =>
+  typeof x === "object" && x !== null && !Array.isArray(x)
+
+/**
+ * Validate externally-supplied creature data (JSON import / permalink) before
+ * it is merged into state, so malformed input cannot poison the UI. Returns a
+ * Partial<StatBlock> with only the recognised, well-shaped fields; throws on
+ * input that is not even object-like.
+ */
+export function sanitize(raw: unknown): Partial<StatBlock> {
+  if (!isObj(raw)) throw new Error("creature data must be an object")
+  const x = raw as Record<string, unknown>
+  const out: Partial<StatBlock> = {}
+
+  if (isStr(x.name)) out.name = x.name
+  if (isStr(x.category)) out.category = x.category
+  if (isStr(x.alignment)) out.alignment = x.alignment
+  if (isNum(x.level)) out.level = x.level
+  if (isStr(x.role) && x.role in tables.roles) out.role = x.role as tables.Role
+  if (isStr(x.modifier) && x.modifier in tables.modifiers) out.modifier = x.modifier as tables.Modifier
+  if (isStr(x.size) && x.size in tables.HitDies) out.size = x.size as keyof typeof tables.HitDies
+
+  if (isArr(x.attacks)) {
+    out.attacks = x.attacks.filter(
+      (a): a is Attack =>
+        isObj(a) && isStr(a.id) && isStr(a.name) && isStr(a.description) &&
+        isNum(a.die_num) && isStr(a.die) && a.die in tables.dies_avg &&
+        isNum(a.mod) && isStr(a.type) && isNum(a.reach)
+    ) as Attack[]
+  }
+  if (isArr(x.multiattacks)) {
+    out.multiattacks = x.multiattacks.filter(
+      (a): a is MultiAttack => isObj(a) && isStr(a.id) && isNum(a.times)
+    ) as MultiAttack[]
+  }
+  if (isArr(x.spells)) {
+    out.spells = x.spells.filter(
+      (s): s is Spell => isObj(s) && isStr(s.id) && isStr(s.name) && isNum(s.times)
+    ) as Spell[]
+  }
+
+  if (isObj(x.properties)) {
+    const props: Partial<Properties> = {}
+    for (const key of [
+      "condition_immunities", "condition_weaknesses", "damage_weaknesses",
+      "damage_resistances", "damage_immunities", "languages", "special_senses",
+    ] as const) {
+      if (isStrArr(x.properties[key])) props[key] = x.properties[key] as string[]
+    }
+    out.properties = props
+  }
+
+  return out
+}
+
 function readJson<T>(key: string): T | undefined {
   const raw = localStorage.getItem(key)
   if (raw === null) return undefined
@@ -295,6 +354,10 @@ export const state = {
     const data = creature ?? readJson<Partial<StatBlock>>(state.STORE_CURRENT_KEY)
     state.current = createCreature(data ?? {})
     state.update()
+  },
+  /** Load externally-supplied data (JSON import / permalink). */
+  load(raw: unknown) {
+    state.set(sanitize(raw))
   },
   update() {
     state.current = createCreature(state.current)

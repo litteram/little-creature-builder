@@ -402,7 +402,11 @@ const ExportSimpleCreature: m.Component = {
       m(el.button, {
         onclick() {
           const val = (document.getElementById("littleCreatureJSON") as HTMLInputElement).value
-          state.set(JSON.parse(val))
+          try {
+            state.load(JSON.parse(val))
+          } catch (e) {
+            console.error("invalid creature JSON", e)
+          }
         }
       }, "import from JSON"),
 
@@ -431,7 +435,7 @@ const StatBlockComponent: m.Component = {
       m(el.hr),
       m(el.name_editor, m(NameEditorComponent)),
 
-      m(el.property_line, { class: grid.container(6).style },
+      m(el.property_line, { class: String(grid.container(6)) },
         m(SelectLabel, {
           name: "level",
           label: "Level",
@@ -579,7 +583,7 @@ export const Ui: m.Component<{ creature?: string }> = {
     if (vnode.attrs.creature) {
       try {
         const creature = model.decode(vnode.attrs.creature)
-        return state.init(creature)
+        return state.init(model.sanitize(creature))
       } catch (e) {
         console.error(e)
       }

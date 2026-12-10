@@ -7,10 +7,15 @@ declare module 'bss' {
    * Pseudo-selectors ($hover, $active, $disabled, ...) chain the builder.
    */
   interface BssBuilder {
-    /** Generated CSS class name (e.g. "bss0"). */
-    readonly style: string
-    toString(): string
-    valueOf(): string
+  /**
+   * The raw generated style **object** (NOT a class-name string; reading
+   * `.style` and using it as a class name yields "[object Object]"). Use
+   * `String(builder)` for the class name ("abc123") or `+ builder` for the
+   * selector form (".abc123").
+   */
+  readonly style: Record<string, unknown>
+  toString(): string
+  valueOf(): string
 
     readonly $hover: BssBuilder
     readonly $active: BssBuilder

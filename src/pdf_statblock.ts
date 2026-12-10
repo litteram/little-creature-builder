@@ -4,6 +4,25 @@ import { StatBlock, Abilities, SavingThrows, modToAbilityScore } from "./model.j
 import * as model from "./model.js"
 import { formatModScore, formatString } from "./components/utils.js"
 
+export type SpellcastingInfo = {
+  /** Spellcasting ability scores, best first (up to two). */
+  abilities: string[]
+  /** Matching spell save DCs. */
+  dc: number[]
+}
+
+export function spellcastingInfo(sb: StatBlock): SpellcastingInfo {
+  const role = tables.roles[sb.role]
+  const abilities: string[] = []
+  for (const priority of role.stat_priorities) {
+    if (["int", "wis", "cha"].indexOf(priority) > -1) {
+      abilities.push(priority)
+    }
+    if (abilities.length == 2) break
+  }
+  return { abilities, dc: sb.spell_dc ?? [] }
+}
+
 function savingThrows(s: SavingThrows): string {
   const result: string[] = []
 
@@ -44,26 +63,17 @@ function properties(props: Partial<model.Properties>) {
 }
 
 function spellcasting(sb: StatBlock): string {
-  const role = tables.roles[sb.role]
-  const spellcastingAbilities: string[] = []
-  for (let i in role.stat_priorities) {
-    if (["int", "wis", "cha"].indexOf(role.stat_priorities[i]) > -1) {
-      spellcastingAbilities.push(role.stat_priorities[i])
-    }
-    if (spellcastingAbilities.length == 2) {
-      break
-    }
-  }
+  const { abilities, dc } = spellcastingInfo(sb)
 
   let results = ""
-  if (spellcastingAbilities.length >= 2) {
+  if (abilities.length >= 2) {
     results += `The ${sb.name}'s spellcasting ability is \
-${spellcastingAbilities[0]} (spell save DC ${sb.spell_dc[0] ?? "?"}) and \
-${spellcastingAbilities[1]} (spell save DC ${sb.spell_dc[1] ?? "?"}).
+${abilities[0]} (spell save DC ${dc[0] ?? "?"}) and \
+${abilities[1]} (spell save DC ${dc[1] ?? "?"}).
 `
-  } else if (spellcastingAbilities.length == 1) {
+  } else if (abilities.length == 1) {
     results += `The ${sb.name}'s spellcasting ability is \
-${spellcastingAbilities[0]} (spell save DC ${sb.spell_dc[0] ?? "?"}).
+${abilities[0]} (spell save DC ${dc[0] ?? "?"}).
 `
   } else if (sb.spells.length > 0) {
     results += `The ${sb.name} casts spells without a spellcasting ability.
