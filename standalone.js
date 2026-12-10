@@ -3,10 +3,6 @@
 
 	var commonjsGlobal = typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : typeof global !== 'undefined' ? global : typeof self !== 'undefined' ? self : {};
 
-	function getDefaultExportFromCjs (x) {
-		return x && x.__esModule && Object.prototype.hasOwnProperty.call(x, 'default') ? x['default'] : x;
-	}
-
 	var vnode;
 	var hasRequiredVnode;
 
@@ -2637,74 +2633,6 @@
 	    return stats.reduce((a, b) => a + b, 0);
 	}
 
-	const crcTable = [
-	    0x0000, 0x1021, 0x2042, 0x3063, 0x4084, 0x50a5,
-	    0x60c6, 0x70e7, 0x8108, 0x9129, 0xa14a, 0xb16b,
-	    0xc18c, 0xd1ad, 0xe1ce, 0xf1ef, 0x1231, 0x0210,
-	    0x3273, 0x2252, 0x52b5, 0x4294, 0x72f7, 0x62d6,
-	    0x9339, 0x8318, 0xb37b, 0xa35a, 0xd3bd, 0xc39c,
-	    0xf3ff, 0xe3de, 0x2462, 0x3443, 0x0420, 0x1401,
-	    0x64e6, 0x74c7, 0x44a4, 0x5485, 0xa56a, 0xb54b,
-	    0x8528, 0x9509, 0xe5ee, 0xf5cf, 0xc5ac, 0xd58d,
-	    0x3653, 0x2672, 0x1611, 0x0630, 0x76d7, 0x66f6,
-	    0x5695, 0x46b4, 0xb75b, 0xa77a, 0x9719, 0x8738,
-	    0xf7df, 0xe7fe, 0xd79d, 0xc7bc, 0x48c4, 0x58e5,
-	    0x6886, 0x78a7, 0x0840, 0x1861, 0x2802, 0x3823,
-	    0xc9cc, 0xd9ed, 0xe98e, 0xf9af, 0x8948, 0x9969,
-	    0xa90a, 0xb92b, 0x5af5, 0x4ad4, 0x7ab7, 0x6a96,
-	    0x1a71, 0x0a50, 0x3a33, 0x2a12, 0xdbfd, 0xcbdc,
-	    0xfbbf, 0xeb9e, 0x9b79, 0x8b58, 0xbb3b, 0xab1a,
-	    0x6ca6, 0x7c87, 0x4ce4, 0x5cc5, 0x2c22, 0x3c03,
-	    0x0c60, 0x1c41, 0xedae, 0xfd8f, 0xcdec, 0xddcd,
-	    0xad2a, 0xbd0b, 0x8d68, 0x9d49, 0x7e97, 0x6eb6,
-	    0x5ed5, 0x4ef4, 0x3e13, 0x2e32, 0x1e51, 0x0e70,
-	    0xff9f, 0xefbe, 0xdfdd, 0xcffc, 0xbf1b, 0xaf3a,
-	    0x9f59, 0x8f78, 0x9188, 0x81a9, 0xb1ca, 0xa1eb,
-	    0xd10c, 0xc12d, 0xf14e, 0xe16f, 0x1080, 0x00a1,
-	    0x30c2, 0x20e3, 0x5004, 0x4025, 0x7046, 0x6067,
-	    0x83b9, 0x9398, 0xa3fb, 0xb3da, 0xc33d, 0xd31c,
-	    0xe37f, 0xf35e, 0x02b1, 0x1290, 0x22f3, 0x32d2,
-	    0x4235, 0x5214, 0x6277, 0x7256, 0xb5ea, 0xa5cb,
-	    0x95a8, 0x8589, 0xf56e, 0xe54f, 0xd52c, 0xc50d,
-	    0x34e2, 0x24c3, 0x14a0, 0x0481, 0x7466, 0x6447,
-	    0x5424, 0x4405, 0xa7db, 0xb7fa, 0x8799, 0x97b8,
-	    0xe75f, 0xf77e, 0xc71d, 0xd73c, 0x26d3, 0x36f2,
-	    0x0691, 0x16b0, 0x6657, 0x7676, 0x4615, 0x5634,
-	    0xd94c, 0xc96d, 0xf90e, 0xe92f, 0x99c8, 0x89e9,
-	    0xb98a, 0xa9ab, 0x5844, 0x4865, 0x7806, 0x6827,
-	    0x18c0, 0x08e1, 0x3882, 0x28a3, 0xcb7d, 0xdb5c,
-	    0xeb3f, 0xfb1e, 0x8bf9, 0x9bd8, 0xabbb, 0xbb9a,
-	    0x4a75, 0x5a54, 0x6a37, 0x7a16, 0x0af1, 0x1ad0,
-	    0x2ab3, 0x3a92, 0xfd2e, 0xed0f, 0xdd6c, 0xcd4d,
-	    0xbdaa, 0xad8b, 0x9de8, 0x8dc9, 0x7c26, 0x6c07,
-	    0x5c64, 0x4c45, 0x3ca2, 0x2c83, 0x1ce0, 0x0cc1,
-	    0xef1f, 0xff3e, 0xcf5d, 0xdf7c, 0xaf9b, 0xbfba,
-	    0x8fd9, 0x9ff8, 0x6e17, 0x7e36, 0x4e55, 0x5e74,
-	    0x2e93, 0x3eb2, 0x0ed1, 0x1ef0
-	];
-	function crc16(s) {
-	    let crc = 0xFFFF;
-	    let j;
-	    for (let i = 0; i < s.length; i++) {
-	        let c = s.charCodeAt(i);
-	        if (c > 255) {
-	            throw new RangeError();
-	        }
-	        j = (c ^ (crc >> 8)) & 0xFF;
-	        crc = crcTable[j] ^ (crc << 8);
-	    }
-	    return ((crc ^ 0) & 0xFFFF).toString(16);
-	}
-
-	const is = {
-	    Number(x) {
-	        return typeof x == "number";
-	    },
-	    String(x) {
-	        return typeof x == "string";
-	    }
-	};
-
 	const levels = [
 	    {
 	        level: -5,
@@ -3526,17 +3454,42 @@
 	];
 
 	function templateByLevel(lvl) {
-	    return levels.filter((i) => lvl == i.level)[0];
+	    return levels.find((i) => i.level == lvl) ?? levels[5];
 	}
-	function generateUuid(opts) {
-	    let name = opts.name.toLowerCase();
-	    let { level, role, modifier, size } = opts;
-	    return crc16(name + level + role + modifier + size);
+	/**
+	 * Stable creature id.
+	 *
+	 * The identity fields are joined with a separator before hashing so that
+	 * ("bob", level 2) and ("bo", level "b2") can never collide. The hash is
+	 * deterministic: same identity fields, same uid, even across reloads.
+	 */
+	function generateUid(opts) {
+	    const key = [
+	        opts.name ?? "",
+	        String(opts.level ?? ""),
+	        opts.role ?? "",
+	        opts.modifier ?? "",
+	        opts.size ?? "",
+	    ].join("\u0000");
+	    let h1 = 0xdeadbeef ^ key.length;
+	    let h2 = 0x41c6ce57 ^ key.length;
+	    for (let i = 0; i < key.length; i++) {
+	        const ch = key.charCodeAt(i);
+	        h1 = Math.imul(h1 ^ ch, 2654435761);
+	        h2 = Math.imul(h2 ^ ch, 1597334677);
+	    }
+	    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+	    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+	    const hash = 4294967296 * (2097151 & h2) + (h1 >>> 0);
+	    return hash.toString(16).padStart(12, "0");
 	}
 	function createCreature(opts) {
-	    const role = roles[opts.role];
-	    const modifier = modifiers[opts.modifier];
-	    const template = templateByLevel(opts.level);
+	    const role = roles[opts.role ?? "soldier"] ?? roles.soldier;
+	    const modifier = modifiers[opts.modifier ?? "normal"] ?? modifiers.normal;
+	    const template = templateByLevel(opts.level ?? 0);
+	    const size = opts.size && opts.size in HitDies
+	        ? opts.size
+	        : "medium";
 	    const savingThrowsMods = template.saving_throws.map((s) => s + role.saving_throws + modifier.saving_throws);
 	    const saving_throws = [
 	        [savingThrowsMods[0], role.stat_priorities[0], role.stat_priorities[1]],
@@ -3551,26 +3504,25 @@
 	        wis: 0,
 	        cha: 0,
 	    };
-	    for (const key in template.ability_modifiers) {
-	        ability_modifiers[role.stat_priorities[key]] =
-	            template.ability_modifiers[key];
-	    }
+	    const abilityNames = ["str", "dex", "con", "int", "wis", "cha"];
+	    abilityNames.forEach((_name, i) => {
+	        ability_modifiers[role.stat_priorities[i]] = template.ability_modifiers[i];
+	    });
 	    const hit_points = mulp("hit_points", template, role, modifier);
 	    const experience = mulp("experience", template, modifier);
 	    const challenge_rating = calculateChallengeRating({ experience });
 	    return {
-	        uid: generateUuid(opts),
-	        name: opts.name,
+	        uid: generateUid(opts),
+	        name: opts.name ?? "",
 	        level: template.level,
-	        role: opts.role,
-	        modifier: opts.modifier,
-	        size: opts.size,
-	        category: opts.category,
-	        alignment: opts.alignment,
+	        role: opts.role ?? "soldier",
+	        modifier: opts.modifier ?? "normal",
+	        size,
+	        category: opts.category ?? "",
+	        alignment: opts.alignment ?? "",
 	        armor_class: sump("armor_class", template, role, modifier),
 	        hit_die: calculateHitDie({
-	            size: opts.size,
-	            level: opts.level,
+	            size,
 	            ability_modifiers,
 	            hit_points,
 	        }),
@@ -3587,36 +3539,43 @@
 	        challenge_rating,
 	        saving_throws,
 	        ability_modifiers,
-	        spells: opts.spells || [],
-	        multiattacks: opts.multiattacks || [],
-	        attacks: opts.attacks || [],
-	        properties: opts.properties || {},
+	        spells: opts.spells ?? [],
+	        multiattacks: opts.multiattacks ?? [],
+	        attacks: opts.attacks ?? [],
+	        properties: opts.properties ?? {},
 	    };
 	}
 	/**
-	 * From HP to die + constitution modifier estimates
+	 * From HP to die + constitution modifier estimates.
+	 *
+	 * Pick the smallest die count whose average rolls can reach the creature's
+	 * hit points within a tolerance ("sway") of 15% of max hp.
 	 */
 	function calculateHitDie(sb) {
-	    let die = HitDies[sb.size];
-	    let estimate = dies_avg[die];
-	    let sway = Math.ceil((sb.hit_points / 100) * 15);
-	    let result = 0;
+	    const size = sb.size && sb.size in HitDies ? sb.size : "medium";
+	    const die = HitDies[size];
+	    const estimate = dies_avg[die];
+	    const con = sb.ability_modifiers?.con ?? 0;
+	    const hp = sb.hit_points ?? 0;
+	    const sway = Math.ceil((hp / 100) * 15);
 	    let dies = 0;
-	    while (result < (sb.hit_points - sway) && result < (sb.hit_points + sway)) {
+	    let result = 0;
+	    while (result < hp - sway) {
 	        dies += 1;
 	        result = estimate * dies;
 	    }
-	    let base = dies > 0 ? sb.ability_modifiers.con * dies : 1;
+	    if (dies === 0)
+	        dies = 1;
 	    return [
 	        dies,
 	        die,
-	        base,
+	        con * dies,
 	    ];
 	}
 	function calculateChallengeRating(sb) {
 	    let result = "0";
 	    for (let cr of cr_exp) {
-	        if (sb.experience >= cr.exp) {
+	        if ((sb.experience ?? 0) >= cr.exp) {
 	            result = cr.cr;
 	        }
 	        else {
@@ -3645,25 +3604,34 @@
 	    const str = JSONCrush.uncrush(decodeURIComponent(data));
 	    return JSON.parse(str);
 	}
-	const demo_creature = {
-	    name: "Creature",
-	    level: 0,
-	    role: "soldier",
-	    modifier: "normal",
-	    size: "small",
-	    attacks: [],
-	    multiattacks: [],
-	};
+	function readJson(key) {
+	    const raw = localStorage.getItem(key);
+	    if (raw === null)
+	        return undefined;
+	    try {
+	        return JSON.parse(raw);
+	    }
+	    catch {
+	        console.warn(`corrupt localStorage entry "${key}", ignoring`);
+	        return undefined;
+	    }
+	}
 	const state = {
 	    STORE_CURRENT_KEY: 'LMM_Current',
 	    STORE_COMPENDIUM_KEY: 'LMM_Compendium',
 	    list: {},
-	    current: demo_creature,
+	    current: createCreature({
+	        name: "Creature",
+	        level: 0,
+	        role: "soldier",
+	        modifier: "normal",
+	        size: "small",
+	        attacks: [],
+	        multiattacks: [],
+	    }),
 	    init(creature) {
-	        const data = creature ? creature : JSON.parse(localStorage.getItem(state.STORE_CURRENT_KEY));
-	        if (!!data) {
-	            state.current = createCreature(data);
-	        }
+	        const data = creature ?? readJson(state.STORE_CURRENT_KEY);
+	        state.current = createCreature(data ?? {});
 	        state.update();
 	    },
 	    update() {
@@ -3671,7 +3639,7 @@
 	        state.save();
 	    },
 	    save() {
-	        localStorage.setItem("current", JSON.stringify(state.current));
+	        localStorage.setItem(state.STORE_CURRENT_KEY, JSON.stringify(state.current));
 	    },
 	    set(data) {
 	        state.current = mergeDeepRight(state.current, data);
@@ -3680,8 +3648,7 @@
 	};
 	const compendium = {
 	    load() {
-	        const data = JSON.parse(localStorage.getItem(state.STORE_COMPENDIUM_KEY));
-	        state.list = data || {};
+	        state.list = readJson(state.STORE_COMPENDIUM_KEY) ?? {};
 	    },
 	    save(sb) {
 	        state.list[sb.uid] = sb;
@@ -3691,6 +3658,14 @@
 	        delete state.list[uid];
 	        compendium.flush();
 	    },
+	    /** Drop entries stored under a stale uid (e.g. after a rename). */
+	    prune() {
+	        for (const uid of Object.keys(state.list)) {
+	            if (state.list[uid].uid !== uid)
+	                delete state.list[uid];
+	        }
+	        compendium.flush();
+	    },
 	    flush() {
 	        localStorage.setItem(state.STORE_COMPENDIUM_KEY, JSON.stringify(state.list));
 	    },
@@ -3698,9 +3673,15 @@
 	        localStorage.setItem(state.STORE_COMPENDIUM_KEY, "{}");
 	    },
 	};
+	function randomId() {
+	    if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+	        return crypto.randomUUID().slice(0, 8);
+	    }
+	    return Math.random().toString(36).slice(2, 10);
+	}
 	const attack = {
 	    new() {
-	        const id = crc16(Math.random().toString());
+	        const id = randomId();
 	        state.current.attacks.push({
 	            id,
 	            name: "",
@@ -3725,7 +3706,7 @@
 	};
 	const spell = {
 	    new() {
-	        const id = crc16(Math.random().toString());
+	        const id = randomId();
 	        state.current.spells.push({
 	            id,
 	            times: 0,
@@ -3751,9 +3732,6 @@
 	            })
 	        });
 	    },
-	    validate(s) {
-	        return is.Number(s.times) && is.String(s.name);
-	    }
 	};
 
 	var pseudos = [
@@ -4404,6 +4382,13 @@
 	  }, {})
 	}
 
+	/**
+	 * Compose bss class names into a single CSS class-name string. The bss builder
+	 * is a tagged template and `builder + builder` would be a runtime string
+	 * coercion; TypeScript does not allow `+` on two builder objects, so use this
+	 * helper to join them into a `string`.
+	 */
+	const cls = (...names) => names.map((n) => (typeof n === "string" ? n : n.style)).join("");
 	const colors = {
 	    red: "rgb(125, 52, 37)",
 	    lightred: "#db5f5f",
@@ -4494,74 +4479,92 @@
     font-variant small-caps
   `,
 	};
-	const style = Object.assign(Object.assign({}, style_base), { textarea: style_base.input + bss `
+	const style = {
+	    ...style_base,
+	    textarea: cls(style_base.input, bss `
     resize vertical
-  `, select: style_base.select + style_base.input, select_block: bss ``, button: style_base.input + bss `
+  `),
+	    select: cls(style_base.select, style_base.input),
+	    select_block: cls(bss ``),
+	    button: cls(style_base.input, bss `
     border 2px solid ${colors.red}
     font-weight bolder
     font-style italic
     background inherit
     color ${colors.lightgrey}
-  `, abilities_block: bss `
+  `),
+	    abilities_block: cls(bss `
     display flex
     flex-direction row
     justify-content center
     align-items stretch
     align-content center
-  `, ability_modifiers: bss `
+  `),
+	    ability_modifiers: cls(bss `
     display flex
     flex-direction column
     align-content center
     text-align center
     margin 0 0.8rem
-  `, ability_modifier_stat: bss `
+  `),
+	    ability_modifier_stat: cls(bss `
     fs 1.4rem
     fw bolder
     font-variant small-caps
-  `, ability_modifier_score: bss `
+  `),
+	    ability_modifier_score: cls(bss `
     font-size 1.3em
   `.$hover `
     b ${colors.grey}
-  `, actions_block: bss `
+  `),
+	    actions_block: cls(bss `
     display grid
     grid-template-columns 1fr 1fr 1fr
     grid-template-rows auto
     grid-column-gap 2rem
-  `, action_block: bss `
+  `),
+	    action_block: cls(bss `
     align-self start
     display grid
     grid-template-columns 1fr 1fr 1fr
     grid-template-rows auto
     grid-column-gap 0.6rem
     grid-row-gap 0.8rem
-  `, action_cell: bss `
+  `),
+	    action_cell: cls(bss `
     align-self start
     margin 0
     padding 0.6rem 0
-  `, action_cell_wide: bss `
+  `),
+	    action_cell_wide: cls(bss `
     align-self start
     grid-column 1 / 4
     margin 0
     padding 0.6rem 0
-  `, spells_block: bss `
+  `),
+	    spells_block: cls(bss `
     display grid
     grid-template-columns 1fr 1fr
     grid-template-rows auto
     grid-column-gap 2rem
-  `, spell_block: bss `
+  `),
+	    spell_block: cls(bss `
     align-self start
     display grid
     grid-template-columns 1fr 1fr 1fr
     grid-template-rows auto
     grid-column-gap 0.6rem
     grid-row-gap 0.8rem
-  `, select_tag_component: bss `
+  `),
+	    select_tag_component: cls(bss `
     min-width 16rem
-  `, main: bss `
+  `),
+	    main: cls(bss `
     ff Arial, sans-serif
     fs 1.0rem
     lh 1.6rem
-  `, permalink: bss `
+  `),
+	    permalink: cls(bss `
     font-weight bold
     font-style italic
     color ${colors.red}
@@ -4570,20 +4573,25 @@
   `.$active `
   `.$visited `
     color ${colors.lightred}
-  `, base_properties: bss `
+  `),
+	    base_properties: cls(bss `
     display grid
     grid-template-columns 1fr 1fr
-  `, compendium_header: bss `
+  `),
+	    compendium_header: cls(bss `
     padding-top: 0.6rem
     padding-bottom: 0.6rem
-  `, compendium_row: bss `
+  `),
+	    compendium_row: cls(bss `
     display grid
     grid-template-columns repeat(6, 1fr) 2rem
-  `, compendium_cell: bss `
+  `),
+	    compendium_cell: cls(bss `
     justify-self: stretch
     align-self: center
     padding-left: 0.6rem
-  ` });
+  `),
+	};
 	const grid = {
 	    container: (size, rest) => bss `
     display grid
@@ -4616,9 +4624,9 @@
 	    stat_block: "div",
 	    base_properties: "div" + style.base_properties,
 	    compendium: "div",
-	    compendium_header: style.light_bg + style.compendium_header + style.compendium_row,
-	    compendium_row: "" + style.hilight_bg + style.compendium_row,
-	    compendium_cell: "" + style.compendium_cell,
+	    compendium_header: cls(style.light_bg, style.compendium_header, style.compendium_row),
+	    compendium_row: cls(style.hilight_bg, style.compendium_row),
+	    compendium_cell: cls(style.compendium_cell),
 	    property_block: "div.property_block",
 	    property_line: "div.property_line",
 	    abilities_block: "div" + style.abilities_block,
@@ -4636,209 +4644,6 @@
 	    name_editor: "h1"
 	};
 
-	var streamExports$1 = {};
-	var stream$1 = {
-	  get exports(){ return streamExports$1; },
-	  set exports(v){ streamExports$1 = v; },
-	};
-
-	var streamExports = {};
-	var stream = {
-	  get exports(){ return streamExports; },
-	  set exports(v){ streamExports = v; },
-	};
-
-	/* eslint-disable */
-
-	(function (module) {
-	(function() {
-		/* eslint-enable */
-		Stream.SKIP = {};
-		Stream.lift = lift;
-		Stream.scan = scan;
-		Stream.merge = merge;
-		Stream.combine = combine;
-		Stream.scanMerge = scanMerge;
-		Stream["fantasy-land/of"] = Stream;
-
-		var warnedHalt = false;
-		Object.defineProperty(Stream, "HALT", {
-			get: function() {
-				warnedHalt || console.log("HALT is deprecated and has been renamed to SKIP");
-				warnedHalt = true;
-				return Stream.SKIP
-			}
-		});
-
-		function Stream(value) {
-			var dependentStreams = [];
-			var dependentFns = [];
-
-			function stream(v) {
-				if (arguments.length && v !== Stream.SKIP) {
-					value = v;
-					if (open(stream)) {
-						stream._changing();
-						stream._state = "active";
-						// Cloning the list to ensure it's still iterated in intended
-						// order
-						dependentStreams.slice().forEach(function(s, i) {
-							if (open(s)) s(this[i](value));
-						}, dependentFns.slice());
-					}
-				}
-
-				return value
-			}
-
-			stream.constructor = Stream;
-			stream._state = arguments.length && value !== Stream.SKIP ? "active" : "pending";
-			stream._parents = [];
-
-			stream._changing = function() {
-				if (open(stream)) stream._state = "changing";
-				dependentStreams.forEach(function(s) {
-					s._changing();
-				});
-			};
-
-			stream._map = function(fn, ignoreInitial) {
-				var target = ignoreInitial ? Stream() : Stream(fn(value));
-				target._parents.push(stream);
-				dependentStreams.push(target);
-				dependentFns.push(fn);
-				return target
-			};
-
-			stream.map = function(fn) {
-				return stream._map(fn, stream._state !== "active")
-			};
-
-			var end;
-			function createEnd() {
-				end = Stream();
-				end.map(function(value) {
-					if (value === true) {
-						stream._parents.forEach(function (p) {p._unregisterChild(stream);});
-						stream._state = "ended";
-						stream._parents.length = dependentStreams.length = dependentFns.length = 0;
-					}
-					return value
-				});
-				return end
-			}
-
-			stream.toJSON = function() { return value != null && typeof value.toJSON === "function" ? value.toJSON() : value };
-
-			stream["fantasy-land/map"] = stream.map;
-			stream["fantasy-land/ap"] = function(x) { return combine(function(s1, s2) { return s1()(s2()) }, [x, stream]) };
-
-			stream._unregisterChild = function(child) {
-				var childIndex = dependentStreams.indexOf(child);
-				if (childIndex !== -1) {
-					dependentStreams.splice(childIndex, 1);
-					dependentFns.splice(childIndex, 1);
-				}
-			};
-
-			Object.defineProperty(stream, "end", {
-				get: function() { return end || createEnd() }
-			});
-
-			return stream
-		}
-
-		function combine(fn, streams) {
-			var ready = streams.every(function(s) {
-				if (s.constructor !== Stream)
-					throw new Error("Ensure that each item passed to stream.combine/stream.merge/lift is a stream.")
-				return s._state === "active"
-			});
-			var stream = ready
-				? Stream(fn.apply(null, streams.concat([streams])))
-				: Stream();
-
-			var changed = [];
-
-			var mappers = streams.map(function(s) {
-				return s._map(function(value) {
-					changed.push(s);
-					if (ready || streams.every(function(s) { return s._state !== "pending" })) {
-						ready = true;
-						stream(fn.apply(null, streams.concat([changed])));
-						changed = [];
-					}
-					return value
-				}, true)
-			});
-
-			var endStream = stream.end.map(function(value) {
-				if (value === true) {
-					mappers.forEach(function(mapper) { mapper.end(true); });
-					endStream.end(true);
-				}
-				return undefined
-			});
-
-			return stream
-		}
-
-		function merge(streams) {
-			return combine(function() { return streams.map(function(s) { return s() }) }, streams)
-		}
-
-		function scan(fn, acc, origin) {
-			var stream = origin.map(function(v) {
-				var next = fn(acc, v);
-				if (next !== Stream.SKIP) acc = next;
-				return next
-			});
-			stream(acc);
-			return stream
-		}
-
-		function scanMerge(tuples, seed) {
-			var streams = tuples.map(function(tuple) { return tuple[0] });
-
-			var stream = combine(function() {
-				var changed = arguments[arguments.length - 1];
-				streams.forEach(function(stream, i) {
-					if (changed.indexOf(stream) > -1)
-						seed = tuples[i][1](seed, stream());
-				});
-
-				return seed
-			}, streams);
-
-			stream(seed);
-
-			return stream
-		}
-
-		function lift() {
-			var fn = arguments[0];
-			var streams = Array.prototype.slice.call(arguments, 1);
-			return merge(streams).map(function(streams) {
-				return fn.apply(undefined, streams)
-			})
-		}
-
-		function open(s) {
-			return s._state === "pending" || s._state === "active" || s._state === "changing"
-		}
-
-		module["exports"] = Stream;
-
-		}());
-	} (stream));
-
-	(function (module) {
-
-		module.exports = streamExports;
-	} (stream$1));
-
-	var Stream = /*@__PURE__*/getDefaultExportFromCjs(streamExports$1);
-
 	const OptionComponent = {
 	    view({ attrs: { value, disabled }, children }) {
 	        return mithril(el.option, {
@@ -4848,38 +4653,31 @@
 	        }, children);
 	    },
 	};
-	function Select() {
-	    const selectedIndex = Stream(0);
-	    return {
-	        view({ attrs: { name, current, choices, onchange, preventDefault, label, style, id } }) {
-	            selectedIndex(choices.map(i => String(i[0]))
-	                .indexOf(String(current)) + 1);
-	            return mithril(el.select + (style || ""), {
-	                id,
-	                key: id,
-	                name,
-	                selectedIndex: selectedIndex(),
-	                onchange(e) {
-	                    if (preventDefault)
-	                        e.preventDefault();
-	                    selectedIndex();
-	                    onchange(this.value);
-	                },
-	            }, mithril(OptionComponent, {
-	                value: '_label',
-	                disabled: true,
-	            }, label), ...choices.map((choice) => mithril(OptionComponent, { value: String(choice[0]) }, choice[1])));
-	        },
-	    };
-	}
-	function SelectLabel() {
-	    const id = Math.random().toString(36).slice(6);
-	    return {
-	        view(vnode) {
-	            return mithril(el.select_block, mithril(el.label, { for: id }, vnode.attrs.label), mithril(Select, Object.assign({ id }, vnode.attrs)));
-	        }
-	    };
-	}
+	const Select = {
+	    view({ attrs: { name, current, choices, onchange, preventDefault, label, style, id } }) {
+	        const selectedIndex = choices.map(i => String(i[0])).indexOf(String(current)) + 1;
+	        return mithril(el.select + (style || ""), {
+	            id,
+	            key: id,
+	            name,
+	            selectedIndex,
+	            onchange(e) {
+	                if (preventDefault)
+	                    e.preventDefault();
+	                onchange(e.target.value);
+	            },
+	        }, mithril(OptionComponent, {
+	            value: '_label',
+	            disabled: true,
+	        }, label), ...choices.map((choice) => mithril(OptionComponent, { value: String(choice[0]) }, choice[1])));
+	    },
+	};
+	const SelectLabel = {
+	    view(vnode) {
+	        const id = Math.random().toString(36).slice(6);
+	        return mithril(el.select_block, mithril(el.label, { for: id }, vnode.attrs.label), mithril(Select, { id, ...vnode.attrs }));
+	    }
+	};
 
 	function capitalize(str) {
 	    return str.charAt(0).toUpperCase() + str.slice(1);
@@ -4931,31 +4729,20 @@
 	    }
 	};
 
-	function Textarea() {
-	    const text = Stream("");
-	    return {
-	        oncreate({ dom }) {
-	            const d = dom;
-	            text
-	                .map(() => {
-	                d.style.height = '';
-	                d.style.height = dom.scrollHeight + 'px';
-	            });
-	        },
-	        view({ attrs: { name, placeholder, value, oninput, style } }) {
-	            return mithril(el.textarea + (style || ""), {
-	                name,
-	                placeholder,
-	                oninput() {
-	                    text(this.value);
-	                    oninput(this.value);
-	                }
-	            }, value);
-	        },
-	    };
-	}
+	const Textarea = {
+	    view({ attrs: { name, placeholder, value, oninput, style } }) {
+	        return mithril(el.textarea + (style || ""), {
+	            name,
+	            placeholder,
+	            oninput(e) {
+	                const value = e.target.value;
+	                oninput(value);
+	            }
+	        }, value);
+	    },
+	};
 
-	function StatHex() {
+	const StatHex = (() => {
 	    const radius = 50;
 	    const size = {
 	        width: radius * 2,
@@ -4965,15 +4752,10 @@
 	    const unit = Math.floor(radius / maxScore);
 	    const sin = Math.sin(Math.PI / 6);
 	    const cos = Math.cos(Math.PI / 6);
-	    const points = Stream([]);
 	    const style = bss `
     fill rgb(90,90,90)
     stroke-width 1
     stroke rgb(90,45,45)
-  `.style;
-	    bss `
-    stroke rgba(100, 100, 100, 0.5)
-    stroke-width 2
   `.style;
 	    function score2points(score) {
 	        return score.map((s, key) => {
@@ -5009,20 +4791,19 @@
 	    }
 	    return {
 	        view({ attrs: { score } }) {
-	            points(score2points(score));
-	            return mithril("svg", Object.assign({}, size), mithril("polygon", {
-	                points: points().map((s) => s.join(',')).join(' '),
+	            return mithril("svg", { ...size }, mithril("polygon", {
+	                points: score2points(score).map((s) => s.join(',')).join(' '),
 	                style,
 	            }));
 	        }
 	    };
-	}
+	})();
 
 	const Permalink = {
 	    view({ attrs: { link } }) {
 	        return mithril(mithril.route.Link, {
-	            class: style.permalink,
-	            href: "/" + link
+	            href: "/" + link,
+	            class: "permalink",
 	        }, "Permalink");
 	    }
 	};
@@ -5050,7 +4831,10 @@
 	    const results = [];
 	    for (let key in props) {
 	        const t = formatString(key);
-	        results.push(`${t}: ${props[key].map(formatString).join(", ")}`);
+	        const list = props[key];
+	        if (list) {
+	            results.push(`${t}: ${list.map(formatString).join(", ")}`);
+	        }
 	    }
 	    return results.join("\n");
 	}
@@ -5096,8 +4880,9 @@ ${spellcastingAbilities[1]} (spell save DC ${sb.spell_dc[1]}).
 	    let hitModifier = 0;
 	    let bestAbility = "str";
 	    for (let ability in sb.ability_modifiers) {
-	        if (sb.ability_modifiers[ability] > hitModifier) {
-	            hitModifier = sb.ability_modifiers[ability];
+	        const key = ability;
+	        if (sb.ability_modifiers[key] > hitModifier) {
+	            hitModifier = sb.ability_modifiers[key];
 	            bestAbility = ability;
 	        }
 	    }
@@ -5162,8 +4947,9 @@ ${attacks(sb)}
 	};
 	const BaseProperty = {
 	    view({ children }) {
-	        const title = children[0];
-	        const value = slice(1, Infinity, children);
+	        const kids = (Array.isArray(children) ? children : [children]);
+	        const title = kids[0];
+	        const value = slice(1, Infinity, kids);
 	        return mithril(el.property_line, mithril("b", title), ": ", ...value);
 	    }
 	};
@@ -5207,13 +4993,16 @@ ${attacks(sb)}
 	const AttackComponent = {
 	    view({ attrs: { attack: attack$1 } }) {
 	        const dmg = attackDamage(attack$1);
-	        console.log("attack reach: ", attack$1.reach);
 	        return mithril(el.action_block, { key: attack$1.id }, mithril(el.input + style.action_cell_wide, {
 	            name: "attack",
 	            placeholder: "name",
 	            value: attack$1.name,
 	            onchange(e) {
-	                attack.set(Object.assign(Object.assign({}, attack$1), { name: e.target['value'] }));
+	                const input = e.target;
+	                attack.set({
+	                    ...attack$1,
+	                    name: input.value,
+	                });
 	            }
 	        }), mithril(Textarea, {
 	            style: style.action_cell_wide,
@@ -5221,7 +5010,10 @@ ${attacks(sb)}
 	            placeholder: "description",
 	            value: attack$1.description,
 	            oninput(val) {
-	                attack.set(Object.assign(Object.assign({}, attack$1), { description: val }));
+	                attack.set({
+	                    ...attack$1,
+	                    description: val,
+	                });
 	            },
 	        }), mithril(Select, {
 	            style: style.action_cell,
@@ -5229,7 +5021,10 @@ ${attacks(sb)}
 	            current: attack$1.die_num,
 	            choices: formatChoices(range(1, 21)),
 	            onchange(die_num) {
-	                attack.set(Object.assign(Object.assign({}, attack$1), { die_num: parseInt(die_num) }));
+	                attack.set({
+	                    ...attack$1,
+	                    die_num: parseInt(die_num),
+	                });
 	            }
 	        }), mithril(Select, {
 	            style: style.action_cell,
@@ -5237,7 +5032,10 @@ ${attacks(sb)}
 	            current: attack$1.die,
 	            choices: formatChoices(dies),
 	            onchange(die) {
-	                attack.set(Object.assign(Object.assign({}, attack$1), { die }));
+	                attack.set({
+	                    ...attack$1,
+	                    die: die,
+	                });
 	            }
 	        }), mithril(Select, {
 	            style: style.action_cell,
@@ -5245,7 +5043,10 @@ ${attacks(sb)}
 	            current: attack$1.mod.toString(),
 	            choices: formatChoices(range(0, 61)),
 	            onchange(mod) {
-	                attack.set(Object.assign(Object.assign({}, attack$1), { mod: parseInt(mod) }));
+	                attack.set({
+	                    ...attack$1,
+	                    mod: parseInt(mod),
+	                });
 	            }
 	        }), mithril(Select, {
 	            style: style.action_cell_wide,
@@ -5254,7 +5055,10 @@ ${attacks(sb)}
 	            current: attack$1.type,
 	            choices: formatChoices(damage_types),
 	            onchange(type) {
-	                attack.set(Object.assign(Object.assign({}, attack$1), { type }));
+	                attack.set({
+	                    ...attack$1,
+	                    type: type,
+	                });
 	            }
 	        }), mithril(Select, {
 	            style: style.action_cell_wide,
@@ -5263,7 +5067,10 @@ ${attacks(sb)}
 	            current: attack$1.reach,
 	            choices: range(1, 7).map(x => [x * 5, x * 5 + " ft."]),
 	            onchange(reach) {
-	                attack.set(Object.assign(Object.assign({}, attack$1), { reach: parseInt(reach) }));
+	                attack.set({
+	                    ...attack$1,
+	                    reach: parseInt(reach),
+	                });
 	            }
 	        }), mithril(el.action_cell, "max: ", mithril("b", dmg.max)), mithril(el.action_cell, "avg: ", mithril("b", dmg.avg)), mithril(el.action_cell, "min: ", mithril("b", dmg.min)), mithril(el.remove + style.action_cell_wide, {
 	            onclick() {
@@ -5411,7 +5218,7 @@ ${attacks(sb)}
 	            type: "text",
 	            value: currentJson,
 	        }), mithril(el.button, {
-	            onclick(e) {
+	            onclick() {
 	                navigator.clipboard.writeText(copyText);
 	            }
 	        }, "copy json to clipboard"), mithril(el.button, {
@@ -5433,7 +5240,7 @@ ${attacks(sb)}
 	};
 	const StatBlockComponent = {
 	    view() {
-	        return mithril(".stat-block", mithril(el.crc, state.current.uid), mithril(el.hr), mithril(el.name_editor, mithril(NameEditorComponent)), mithril(el.property_line, { class: grid.container(6) }, mithril(SelectLabel, {
+	        return mithril(".stat-block", mithril(el.crc, state.current.uid), mithril(el.hr), mithril(el.name_editor, mithril(NameEditorComponent)), mithril(el.property_line, { class: grid.container(6).style }, mithril(SelectLabel, {
 	            name: "level",
 	            label: "Level",
 	            current: state.current.level.toString(),
