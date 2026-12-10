@@ -98,11 +98,20 @@
 		return Vnode$4("", attrs.key, attrs, children)
 	};
 
-	var hasOwn$2 = {}.hasOwnProperty;
+	var hasOwn$2;
+	var hasRequiredHasOwn;
+
+	function requireHasOwn () {
+		if (hasRequiredHasOwn) return hasOwn$2;
+		hasRequiredHasOwn = 1;
+
+		hasOwn$2 = {}.hasOwnProperty;
+		return hasOwn$2;
+	}
 
 	var Vnode$3 = requireVnode();
 	var hyperscriptVnode$1 = hyperscriptVnode$2;
-	var hasOwn$1 = hasOwn$2;
+	var hasOwn$1 = requireHasOwn();
 
 	var selectorParser = /(?:(^|#|\.)([^#\.\[\]]+))|(\[(.+?)(?:\s*=\s*("|'|)((?:\\["'\]]|.)*?)\5)?\])/g;
 	var selectorCache = {};
@@ -1458,7 +1467,7 @@
 		if (hasRequiredAssign) return assign$1;
 		hasRequiredAssign = 1;
 
-		var hasOwn = hasOwn$2;
+		var hasOwn = requireHasOwn();
 
 		assign$1 = Object.assign || function(target, source) {
 			for (var key in source) {
@@ -1520,7 +1529,7 @@
 	}
 
 	var buildPathname = requireBuild();
-	var hasOwn = hasOwn$2;
+	var hasOwn = requireHasOwn();
 
 	var request$2 = function($window, Promise, oncompletion) {
 		var callbackCount = 0;
@@ -1914,7 +1923,7 @@
 		// }
 		// ```
 
-		var hasOwn = hasOwn$2;
+		var hasOwn = requireHasOwn();
 		// Words in RegExp literals are sometimes mangled incorrectly by the internal bundler, so use RegExp().
 		var magic = new RegExp("^(?:key|oninit|oncreate|onbeforeupdate|onupdate|onbeforeremove|onremove)$");
 
@@ -3318,7 +3327,7 @@
 	const sizes = keys(HitDies);
 	const dies_avg = {
 	    d2: 1,
-	    d3: 1.5,
+	    d3: 2,
 	    d4: 2.5,
 	    d6: 3.5,
 	    d8: 4.5,
@@ -4441,13 +4450,12 @@
 	}
 
 	/**
-	 * Compose bss class names into a single CSS class-name string. The bss builder
-	 * has a custom `toString` (class name, no leading dot) and `valueOf` (with
-	 * dot), so `String(n)` yields the class name and `+` between builders works
-	 * at runtime. TypeScript does not allow `+` on two builder objects, so use
-	 * this helper to join them into a `string`.
+	 * Compose bss class names into a mithril selector/class fragment. The bss
+	 * builder's `toString` has no leading dot and `valueOf` does; this helper
+	 * prepends the dot per token so `"div" + cls(a, b)` => "div.a.b" and
+	 * `m(".a.b")` => div.a.b. String inputs are already-dotted cls() results.
 	 */
-	const cls = (...names) => names.map((n) => (typeof n === "string" ? n : String(n))).join(".");
+	const cls = (...names) => names.map((n) => (typeof n === "string" ? n : "." + String(n))).join("");
 	const colors = {
 	    red: "rgb(125, 52, 37)",
 	    lightred: "#db5f5f",
@@ -4714,7 +4722,10 @@
 	};
 	const Select = {
 	    view({ attrs: { name, current, choices, onchange, preventDefault, label, style, id } }) {
-	        const selectedIndex = choices.map(i => String(i[0])).indexOf(String(current)) + 1;
+	        const idx = choices.map(i => String(i[0])).indexOf(String(current));
+	        // +1 skips the placeholder option; -1 (unknown value) must NOT select the
+	        // disabled placeholder, which would fire onchange("_label") => NaN state.
+	        const selectedIndex = idx < 0 ? 0 : idx + 1;
 	        return mithril(el.select + (style || ""), {
 	            id,
 	            key: id,
@@ -4732,10 +4743,13 @@
 	    },
 	};
 	const SelectLabel = {
+	    nextId: 0,
 	    view(vnode) {
-	        const id = Math.random().toString(36).slice(6);
+	        // Deterministic, collision-free id: select-blocks carry no key of their
+	        // own, so Math.random() ids both churn on redraw and can collide.
+	        const id = "sl-" + (SelectLabel.nextId++);
 	        return mithril(el.select_block, mithril(el.label, { for: id }, vnode.attrs.label), mithril(Select, { id, ...vnode.attrs }));
-	    }
+	    },
 	};
 
 	function capitalize(str) {
@@ -4811,11 +4825,13 @@
 	    const unit = Math.floor(radius / maxScore);
 	    const sin = Math.sin(Math.PI / 6);
 	    const cos = Math.cos(Math.PI / 6);
-	    const style = String(bss `
+	    // bss builders stringify to a bare class name (no dot); mithril's class
+	    // attr takes that form.
+	    const style = bss `
     fill rgb(90,90,90)
     stroke-width 1
     stroke rgb(90,45,45)
-  `.class);
+  `;
 	    function score2points(score) {
 	        return score.map((s, key) => {
 	            const p = unit * s;
@@ -4852,7 +4868,7 @@
 	        view({ attrs: { score } }) {
 	            return mithril("svg", { ...size }, mithril("polygon", {
 	                points: score2points(score).map((s) => s.join(',')).join(' '),
-	                class: style,
+	                class: String(style),
 	            }));
 	        }
 	    };
@@ -5072,7 +5088,7 @@ ${attacks(sb)}
 	const AttackComponent = {
 	    view({ attrs: { attack: attack$1 } }) {
 	        const dmg = attackDamage(attack$1);
-	        return mithril(el.action_block, { key: attack$1.id }, mithril(el.input + style.action_cell_wide, {
+	        return mithril(el.action_block, { key: attack$1.id }, mithril("input" + style.input + style.action_cell_wide, {
 	            name: "attack",
 	            placeholder: "name",
 	            value: attack$1.name,
@@ -5151,7 +5167,7 @@ ${attacks(sb)}
 	                    reach: parseInt(reach),
 	                });
 	            }
-	        }), mithril(el.action_cell, "max: ", mithril("b", dmg.max)), mithril(el.action_cell, "avg: ", mithril("b", dmg.avg)), mithril(el.action_cell, "min: ", mithril("b", dmg.min)), mithril(el.remove + style.action_cell_wide, {
+	        }), mithril(el.action_cell, "max: ", mithril("b", dmg.max)), mithril(el.action_cell, "avg: ", mithril("b", dmg.avg)), mithril(el.action_cell, "min: ", mithril("b", dmg.min)), mithril(el.remove, {
 	            onclick() {
 	                attack.remove(attack$1);
 	            }
@@ -5384,10 +5400,10 @@ ${attacks(sb)}
 	const Footer = {
 	    view() {
 	        return mithril("footer", mithril(el.hr), mithril("a", {
-	            href: "https://github.com/litteram/little-creature-builder"
+	            href: "https://git.sr.ht/~zenlor/little-creature-builder"
 	        }, "Source"), " license: ", mithril("a", {
-	            href: "https://github.com/litteram/little-creature-builder/blob/main/LICENSE"
-	        }, "ISC"));
+	            href: "https://git.sr.ht/~zenlor/little-creature-builder/tree/main/item/LICENSE"
+	        }, "MIT"));
 	    }
 	};
 	const Ui = {
