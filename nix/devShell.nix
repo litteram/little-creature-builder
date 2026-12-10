@@ -6,5 +6,6 @@ pkgs: {
     typescript
     typescript-language-server
     nodejs
+    busybox
   ];
 }
