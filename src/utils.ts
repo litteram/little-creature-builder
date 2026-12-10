@@ -1,7 +1,7 @@
 type NumericRecord = Record<string, number | readonly number[] | readonly unknown[]>
 
 function fnProperty(fn: (x: number, y: number) => number, base: number, prop: string, objs: NumericRecord[]): number {
-  return Math.ceil(objs.map((o) => o[prop] as number).reduce(fn, base))
+  return Math.ceil(objs.map((o) => (o[prop] as number) ?? 0).reduce(fn, base))
 }
 
 export function mulp(prop: string, ...objs: NumericRecord[]) {
@@ -31,7 +31,7 @@ export const dices = {
     return rnd(8)
   },
   d12() {
-    return rnd(20)
+    return rnd(12)
   },
   d20() {
     return rnd(20)

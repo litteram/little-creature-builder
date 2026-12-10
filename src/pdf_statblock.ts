@@ -55,11 +55,22 @@ function spellcasting(sb: StatBlock): string {
     }
   }
 
-
-  let results = `The ${sb.name}'s spellcasting ability is \
-${spellcastingAbilities[0]} (spell save DC ${sb.spell_dc[0]}) and \
-${spellcastingAbilities[1]} (spell save DC ${sb.spell_dc[1]}).
+  let results = ""
+  if (spellcastingAbilities.length >= 2) {
+    results += `The ${sb.name}'s spellcasting ability is \
+${spellcastingAbilities[0]} (spell save DC ${sb.spell_dc[0] ?? "?"}) and \
+${spellcastingAbilities[1]} (spell save DC ${sb.spell_dc[1] ?? "?"}).
 `
+  } else if (spellcastingAbilities.length == 1) {
+    results += `The ${sb.name}'s spellcasting ability is \
+${spellcastingAbilities[0]} (spell save DC ${sb.spell_dc[0] ?? "?"}).
+`
+  } else if (sb.spells.length > 0) {
+    results += `The ${sb.name} casts spells without a spellcasting ability.
+`
+  } else {
+    return results
+  }
 
   const spells: string[][] = sb.spells.reduce((res: string[][], spell) => {
     if (res[spell.times]) {
@@ -98,7 +109,7 @@ function attacks(sb: StatBlock): string {
     }
   }
 
-  if (sb.multiattacks) {
+  if (sb.multiattacks && sb.multiattacks.length > 0) {
     const multiattackNames = sb.attacks.reduce((res: Record<string, string>, a) => {
       res[a.id] = a.name
       return res

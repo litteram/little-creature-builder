@@ -94,7 +94,8 @@ const MultiAttacks: m.Component<{ sb: StatBlock }> = {
           m(el.remove, {
             key,
             onclick() {
-              sb.multiattacks = sb.multiattacks.filter(a => a.id !== atk.id)
+              const idx = sb.multiattacks.indexOf(atk)
+              if (idx >= 0) sb.multiattacks.splice(idx, 1)
             }
           }, "Remove")
         )
