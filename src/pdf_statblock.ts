@@ -103,6 +103,15 @@ ${abilities[0]} (spell save DC ${dc[0] ?? "?"}).
     results += ". "
   }
 
+  // Spell effects: name plus description for spells that carry one.
+  const withDescription = sb.spells.filter((s) => s.description)
+  if (withDescription.length > 0) {
+    results += "\n"
+    for (const s of withDescription) {
+      results += `${s.name}. ${s.description}\n`
+    }
+  }
+
   return results
 }
 

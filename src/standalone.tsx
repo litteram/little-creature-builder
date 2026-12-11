@@ -31,6 +31,7 @@ async function route() {
   // Compendium list fills in asynchronously; Ui re-renders via signals.
   model.compendium.load().then(() => model.compendium.prune())
     .catch((e) => console.error("compendium load failed", e))
+  model.libraryBridge.load().catch((e) => console.error("library load failed", e))
 }
 
 window.addEventListener("hashchange", route)

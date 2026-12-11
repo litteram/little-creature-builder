@@ -3,6 +3,7 @@ import { signal, computed } from "@preact/signals"
 import { sum, sump, mulp } from "./utils.js"
 import * as tables from "./tables.js"
 import { db } from "./db.js"
+import { library } from "./library.js"
 
 export type Abilities = {
   str: number
@@ -49,6 +50,8 @@ export type Spell = {
   id: string
   times: number
   name: string
+  /** Free-text effect description, reusable via the spell library. */
+  description?: string
 }
 
 export type StatBlock = {
@@ -307,7 +310,9 @@ export function sanitize(raw: unknown): Partial<StatBlock> {
   }
   if (isArr(x.spells)) {
     out.spells = x.spells.filter(
-      (s): s is Spell => isObj(s) && isStr(s.id) && isStr(s.name) && isNum(s.times)
+      (s): s is Spell =>
+        isObj(s) && isStr(s.id) && isStr(s.name) && isNum(s.times) &&
+        (s.description === undefined || isStr(s.description))
     ) as Spell[]
   }
 
@@ -535,7 +540,7 @@ function randomId(): string {
 }
 
 export const attack = {
-  new() {
+  new(entry?: Partial<Attack>) {
     state.set({
       attacks: [...state.current.attacks, {
         id: randomId(),
@@ -546,6 +551,7 @@ export const attack = {
         type: "slashing",
         mod: 0,
         reach: 5,
+        ...entry,
       }],
     })
   },
@@ -562,14 +568,32 @@ export const attack = {
 }
 
 export const spell = {
-  new() {
+  new(entry?: { name: string; description?: string }) {
     state.set({
       spells: [...state.current.spells, {
         id: randomId(),
         times: 0,
-        name: "",
+        name: entry?.name ?? "",
+        description: entry?.description ?? "",
       }],
     })
+    spell.sort()
+  },
+  /** Add every spell of a library kind that is not already on the sheet. */
+  addFromLibrary(kind: "spell") {
+    const existing = new Set(state.current.spells.map((s) => s.name))
+    const picks = library.get(kind).filter((e) => !existing.has(e.name))
+    if (picks.length === 0) return
+    const added = picks.map((e) => {
+      const data = e.data as { description?: string }
+      return {
+        id: randomId(),
+        times: 0,
+        name: e.name,
+        description: data?.description ?? "",
+      }
+    })
+    state.set({ spells: [...state.current.spells, ...added] })
     spell.sort()
   },
   remove(item: Spell) {
@@ -623,5 +647,32 @@ export const multiattack = {
     state.set({
       multiattacks: state.current.multiattacks.map((m) => (m === item) ? { ...m, ...patch } : m),
     })
+  },
+}
+
+export type AttackLibraryEntry = Omit<Attack, "id">
+export type SpellLibraryEntry = { name: string; description?: string }
+
+/**
+ * Library bridges: copy a creature's attack/spell into the reusable library
+ * (keyed by name, so saving twice updates in place), and load the library at
+ * startup. Names are the identity for library entries.
+ */
+export const libraryBridge = {
+  async saveAttack(atk: Attack): Promise<void> {
+    const existing = library.get("attack").find((e) => e.name === atk.name && atk.name !== "")
+    const { id: _drop, ...data } = atk
+    await library.save("attack", { id: existing?.id, name: atk.name, data })
+  },
+
+  async saveSpell(sp: Spell): Promise<void> {
+    const existing = library.get("spell").find((e) => e.name === sp.name && sp.name !== "")
+    const data: SpellLibraryEntry = { name: sp.name, description: sp.description ?? "" }
+    await library.save("spell", { id: existing?.id, name: sp.name, data })
+  },
+
+  /** Load every library kind; call once at startup. */
+  async load(): Promise<void> {
+    await Promise.all([library.load("spell"), library.load("attack")])
   },
 }

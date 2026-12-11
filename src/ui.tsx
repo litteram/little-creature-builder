@@ -1,6 +1,7 @@
 import { html } from "htm/preact"
 import { Creature } from "./components/creature.js"
 import { Compendium } from "./components/compendium.js"
+import { LibraryShelf } from "./components/library.js"
 
 const Footer = () => html`<footer>
   <hr />
@@ -16,6 +17,7 @@ export const Ui = () => {
   return html`<div class="little-creature-maker">
     <${Creature} />
     <${Compendium} />
+    <${LibraryShelf} />
     <${Footer} />
   </div>`
 }

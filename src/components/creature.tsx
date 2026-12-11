@@ -2,6 +2,7 @@ import { html } from "htm/preact"
 import { state, AbilityNames, Attack } from "../model.js"
 import * as model from "../model.js"
 import * as tables from "../tables.js"
+import { library } from "../library.js"
 
 import { Select, NumberField, TagField, AutoTextarea, Choice } from "./widgets.js"
 import { Section, AddButton, RemoveButton } from "./sections.js"
@@ -83,6 +84,8 @@ const AttackEditor = ({ attack }: { attack: Attack }) => {
         value=${attack.name}
         onInput=${(e: any) => model.attack.set({ ...attack, name: e.target.value })}
       />
+      ${attack.name && html`<button type="button" class="save-entry" title=${"save " + attack.name + " to the action library"}
+        onClick=${() => void model.libraryBridge.saveAttack(attack)}>save</button>`}
       <${RemoveButton} onclick=${() => model.attack.remove(attack)} />
     </div>
 
@@ -113,11 +116,37 @@ const AttackEditor = ({ attack }: { attack: Attack }) => {
   </div>`
 }
 
+/**
+ * Ask which library entries to add: a checklist of the shelf, checked rows
+ * are added (existing names are skipped). Returns synchronously; adds happen
+ * when the dialog is confirmed.
+ */
+function libraryPicker(kind: "attack" | "spell") {
+  const entries = library.get(kind)
+  const lines = entries.map((e) => `• ${e.name}${kind === "spell" && (e.data as any).description ? " — " + (e.data as any).description : ""}`).join("\n")
+  const pick = window.prompt(`Add which ${kind}s? Paste one or more names, separated by commas:\n\n${lines}`, "")
+  if (pick === null) return
+  for (const name of pick.split(",").map((s) => s.trim()).filter(Boolean)) {
+    const entry = entries.find((e) => e.name === name)
+    if (!entry) continue
+    if (kind === "attack") {
+      model.attack.new(entry.data as Omit<model.Attack, "id">)
+    } else {
+      const data = entry.data as { description?: string }
+      model.spell.new({ name: entry.name, description: data.description })
+    }
+  }
+}
+
 const ActionsSection = () => {
   const sb = state.current
   state.version
+  const libraryCount = library.get("attack").length
   return html`<${Section} title="Actions" className="actions"
-    tool=${html`<${AddButton} label="+ attack" onclick=${() => model.attack.new()} />`}>
+    tool=${html`
+      ${libraryCount > 0 && html`<${AddButton} label="+ from library"
+        onclick=${() => libraryPicker("attack")} />`}
+      <${AddButton} label="+ attack" onclick=${() => model.attack.new()} />`}>
     <div class="actions-block">
       ${sb.attacks.map((attack) => html`<${AttackEditor} attack=${attack} />`)}
       ${sb.attacks.length === 0 && html`<p class="empty-hint">No attacks yet.</p>`}
@@ -142,7 +171,14 @@ const SpellEditor = ({ spell }: { spell: model.Spell }) => {
         value=${spell.name}
         onInput=${(e: any) => model.spell.set(spell, { name: e.target.value })}
       />
+      ${spell.name && html`<button type="button" class="save-entry" title=${"save " + spell.name + " to the spell library"}
+        onClick=${() => void model.libraryBridge.saveSpell(spell)}>save</button>`}
     </div>
+    <${AutoTextarea}
+      placeholder="Effect (save DC, damage, duration...)"
+      value=${spell.description ?? ""}
+      oninput=${(val: string) => model.spell.set(spell, { description: val })}
+    />
     <${RemoveButton} onclick=${() => model.spell.remove(spell)} />
   </div>`
 }
@@ -150,8 +186,12 @@ const SpellEditor = ({ spell }: { spell: model.Spell }) => {
 const SpellsSection = () => {
   const sb = state.current
   state.version
+  const libraryCount = library.get("spell").length
   return html`<${Section} title="Spells" className="spells"
-    tool=${html`<${AddButton} label="+ spell" onclick=${() => model.spell.new()} />`}>
+    tool=${html`
+      ${libraryCount > 0 && html`<${AddButton} label="+ from library"
+        onclick=${() => libraryPicker("spell")} />`}
+      <${AddButton} label="+ spell" onclick=${() => model.spell.new()} />`}>
     <div class="spells-block">
       ${sb.spells.map((spell) => html`<${SpellEditor} spell=${spell} />`)}
       ${sb.spells.length === 0 && html`<p class="empty-hint">No spells.</p>`}
