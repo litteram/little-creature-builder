@@ -213,7 +213,7 @@ const ExportSimpleCreature = () => {
   state.version
   return html`<section class="export">
     <div class="export-buttons">
-      <button type="button" onClick=${() => model.compendium.save(sb)}>save to compendium</button>
+      <button type="button" onClick=${() => void model.compendium.save(sb)}>save to compendium</button>
       <button type="button" onClick=${() => navigator.clipboard.writeText(JSON.stringify(sb, null, 2))}>copy json</button>
       <button type="button" onClick=${() => window.print()}>print</button>
       <button type="button" onClick=${() => navigator.clipboard.writeText(pdfStatblock(sb))}>copy PDF-like text</button>
@@ -299,7 +299,7 @@ const Compendium = () => {
         <${Permalink} link=${model.encode(creature)} />
         <button type="button" class="remove" title="remove" onClick=${(e: Event) => {
           e.stopPropagation()
-          model.compendium.remove(creature.uid)
+          void model.compendium.remove(creature.uid)
         }}>×</button>
       </div>`)}
       ${Object.keys(list).length === 0 && html`<p class="empty-hint">Nothing saved yet.</p>`}

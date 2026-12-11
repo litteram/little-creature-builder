@@ -8,7 +8,7 @@ import * as model from "./model.js"
  * default editor. No router library — this is two routes. The stylesheet is
  * linked from index.html (built by `npm run css`).
  */
-function route() {
+async function route() {
   const match = window.location.hash.match(/^#\/(.+)$/)
   let creature: Partial<model.StatBlock> | undefined
   if (match) {
@@ -18,12 +18,20 @@ function route() {
       console.error("bad permalink", e)
     }
   }
-  model.compendium.prune()
+
+  await model.migrateFromLocalStorage()
+
+  if (!creature) creature = await model.compendium.loadCurrent()
+
   // Init before render: state.init() writes signals, which must not happen
   // during the render pass (that would loop forever).
   model.state.init(creature)
   render(html`<${Ui} />`, document.body)
+
+  // Compendium list fills in asynchronously; Ui re-renders via signals.
+  model.compendium.load().then(() => model.compendium.prune())
+    .catch((e) => console.error("compendium load failed", e))
 }
 
 window.addEventListener("hashchange", route)
-route()
+void route()

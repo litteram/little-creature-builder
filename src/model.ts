@@ -2,6 +2,7 @@ import LZString from "lz-string"
 import { signal, computed } from "@preact/signals"
 import { sum, sump, mulp } from "./utils.js"
 import * as tables from "./tables.js"
+import { db } from "./db.js"
 
 export type Abilities = {
   str: number
@@ -366,11 +367,19 @@ const currentState = signal<StatBlock>(createCreature({
   multiattacks: [],
 }))
 const currentList = signal<{ [key: string]: StatBlock }>({})
+const listLoaded = signal(false)
+
+/** Namespaced keys, Redis-style: `model_name:key`. */
+const NS_CURRENT = "current"
+const CURRENT_EDITOR = "editor"
+const NS_COMPENDIUM = "compendium"
+const MIGRATED_FLAG = "meta:migrated-v1"
+
+/** Legacy localStorage keys (one-shot migration source). */
+const LEGACY_CURRENT_KEY = "LMM_Current"
+const LEGACY_COMPENDIUM_KEY = "LMM_Compendium"
 
 export const state = {
-  STORE_CURRENT_KEY: 'LMM_Current',
-  STORE_COMPENDIUM_KEY: 'LMM_Compendium',
-
   /** Bumped on every state change; read this in render code to subscribe. */
   version: computed(() => stateVersion.value),
 
@@ -383,6 +392,16 @@ export const state = {
     stateVersion.value++
   },
 
+  /** False until the compendium has been read from the database. */
+  get listLoaded(): boolean {
+    stateVersion.value
+    return listLoaded.value
+  },
+  set listLoaded(v: boolean) {
+    listLoaded.value = v
+    stateVersion.value++
+  },
+
   get current(): StatBlock {
     stateVersion.value
     return currentState.value
@@ -392,10 +411,10 @@ export const state = {
     stateVersion.value++
   },
 
+  /** Synchronous seed (tests, no-permalink boot). Persistence comes later. */
   init(creature?: Partial<StatBlock>) {
-    const data = creature ?? readJson<Partial<StatBlock>>(state.STORE_CURRENT_KEY)
-    state.current = createCreature(data ?? {})
-    state.update()
+    state.current = createCreature(creature ?? {})
+    stateVersion.value++
   },
   /** Load externally-supplied data (JSON import / permalink). */
   load(raw: unknown) {
@@ -403,51 +422,108 @@ export const state = {
   },
   update() {
     state.current = createCreature(state.current)
-    state.save()
+    void db().put(db().key(NS_CURRENT, CURRENT_EDITOR), state.current)
   },
-  save() {
-    localStorage.setItem(state.STORE_CURRENT_KEY, JSON.stringify(state.current))
-  },
-
   set(data: Partial<StatBlock>) {
-    state.current = mergeDeep(
-      state.current,
-      data
-    )
+    state.current = mergeDeep(state.current, data)
     state.update()
   },
 }
 
+/**
+ * One-time migration of the legacy localStorage blobs into the namespaced
+ * database. Runs once (flag in `meta:`); failures leave the flag unset so the
+ * next boot retries.
+ */
+export async function migrateFromLocalStorage(): Promise<void> {
+  if (typeof localStorage === "undefined") return
+  const store = db()
+  let flag: unknown
+  try {
+    flag = await store.get(MIGRATED_FLAG)
+  } catch {
+    return // database not usable; skip migration silently
+  }
+  if (flag) return
 
-export const compendium = {
-  load() {
-    state.list = readJson<{ [key: string]: StatBlock }>(state.STORE_COMPENDIUM_KEY) ?? {}
-  },
-
-  save(sb: StatBlock) {
-    state.list[sb.uid] = sb
-    compendium.flush()
-  },
-
-  remove(uid: string) {
-    delete state.list[uid]
-    compendium.flush()
-  },
-
-  /** Drop entries stored under a stale uid (e.g. after a rename). */
-  prune() {
-    for (const uid of Object.keys(state.list)) {
-      if (state.list[uid].uid !== uid) delete state.list[uid]
+  const legacyCurrent = readJson<Partial<StatBlock>>(LEGACY_CURRENT_KEY)
+  if (legacyCurrent) {
+    await store.put(store.key(NS_CURRENT, CURRENT_EDITOR), createCreature(legacyCurrent))
+  }
+  const legacyList = readJson<{ [key: string]: StatBlock }>(LEGACY_COMPENDIUM_KEY)
+  if (legacyList) {
+    for (const uid of Object.keys(legacyList)) {
+      const sb = legacyList[uid]
+      if (isObj(sb)) await store.put(store.key(NS_COMPENDIUM, uid), sb)
     }
-    compendium.flush()
+  }
+  try {
+    await store.put(MIGRATED_FLAG, true)
+  } catch {
+    // flag write failed; migration will simply run again next boot
+  }
+}
+
+
+/**
+ * Compendium: one database entry per creature, key `compendium:<uid>`.
+ *
+ * The signal `state.list` is an in-memory projection; every mutation writes
+ * through to the database and then refreshes the projection, so UI code stays
+ * synchronous while the source of truth is IndexedDB (or the memory fallback).
+ */
+export const compendium = {
+  /**
+   * Restore the editor draft from `current:editor` when no creature was
+   * supplied (no permalink). Falls back to a fresh creature.
+   */
+  async loadCurrent(): Promise<Partial<StatBlock> | undefined> {
+    try {
+      const raw = await db().get(db().key(NS_CURRENT, CURRENT_EDITOR))
+      return isObj(raw) ? raw as Partial<StatBlock> : undefined
+    } catch {
+      return undefined
+    }
   },
 
-  flush() {
-    localStorage.setItem(state.STORE_COMPENDIUM_KEY, JSON.stringify(state.list))
+  /** Read `compendium:*` into the projection. Call once at startup. */
+  async load(): Promise<void> {
+    const store = db()
+    const prefix = store.key(NS_COMPENDIUM, "")
+    const rows = await store.scan(prefix)
+    const list: { [key: string]: StatBlock } = {}
+    for (const { key, value } of rows) {
+      const uid = key.slice(prefix.length)
+      if (isObj(value) && isStr((value as any).uid)) list[uid] = value as StatBlock
+    }
+    state.list = list
+    state.listLoaded = true
   },
 
-  reset() {
-    localStorage.setItem(state.STORE_COMPENDIUM_KEY, "{}")
+  async save(sb: StatBlock): Promise<void> {
+    const store = db()
+    await store.put(store.key(NS_COMPENDIUM, sb.uid), sb)
+    state.list = { ...state.list, [sb.uid]: sb }
+  },
+
+  async remove(uid: string): Promise<void> {
+    const store = db()
+    await store.delete(store.key(NS_COMPENDIUM, uid))
+    const list = { ...state.list }
+    delete list[uid]
+    state.list = list
+  },
+
+  /**
+   * Drop entries stored under a stale uid (e.g. after a rename). Only
+   * meaningful against the projection after load().
+   */
+  prune(): void {
+    const stale = Object.keys(state.list).filter((uid) => state.list[uid].uid !== uid)
+    for (const uid of stale) {
+      delete state.list[uid]
+      void db().delete(db().key(NS_COMPENDIUM, uid))
+    }
   },
 }
 
