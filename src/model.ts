@@ -1,5 +1,5 @@
-import JSONCrush from "jsoncrush"
-import { mergeDeepRight } from "rambda"
+import LZString from "lz-string"
+import { signal, computed } from "@preact/signals"
 import { sum, sump, mulp } from "./utils.js"
 import * as tables from "./tables.js"
 
@@ -256,12 +256,12 @@ export function attackDamage(atk: Attack) {
 }
 
 export function encode(data: StatBlock): string {
-  const str = JSON.stringify(data)
-  return encodeURIComponent(JSONCrush.crush(str))
+  return encodeURIComponent(LZString.compressToEncodedURIComponent(JSON.stringify(data)))
 }
 
 export function decode(data: string) {
-  const str = JSONCrush.uncrush(decodeURIComponent(data))
+  const str = LZString.decompressFromEncodedURIComponent(decodeURIComponent(data))
+  if (str === null) throw new Error("corrupt permalink")
   return JSON.parse(str)
 }
 
@@ -335,20 +335,62 @@ function readJson<T>(key: string): T | undefined {
   }
 }
 
+/**
+ * Deep-merge plain objects: right-hand values win; plain objects are merged
+ * recursively, everything else (arrays, scalars) is replaced.
+ */
+function mergeDeep<T>(base: T, patch: Partial<T>): T {
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) }
+  for (const [k, v] of Object.entries(patch as Record<string, unknown>)) {
+    const prev = out[k]
+    out[k] = (isObj(prev) && isObj(v))
+      ? mergeDeep(prev, v as Record<string, unknown>)
+      : v
+  }
+  return out as T
+}
+
+/**
+ * App state lives in signals so preact re-renders reactively. Plain
+ * property access (`state.current`, `state.list`) keeps working everywhere;
+ * render code must also touch `version` to subscribe.
+ */
+const stateVersion = signal(0)
+const currentState = signal<StatBlock>(createCreature({
+  name: "Creature",
+  level: 0,
+  role: "soldier",
+  modifier: "normal",
+  size: "small",
+  attacks: [],
+  multiattacks: [],
+}))
+const currentList = signal<{ [key: string]: StatBlock }>({})
+
 export const state = {
   STORE_CURRENT_KEY: 'LMM_Current',
   STORE_COMPENDIUM_KEY: 'LMM_Compendium',
 
-  list: {} as { [key: string]: StatBlock },
-  current: createCreature({
-    name: "Creature",
-    level: 0,
-    role: "soldier",
-    modifier: "normal",
-    size: "small",
-    attacks: [],
-    multiattacks: [],
-  }),
+  /** Bumped on every state change; read this in render code to subscribe. */
+  version: computed(() => stateVersion.value),
+
+  get list(): { [key: string]: StatBlock } {
+    stateVersion.value
+    return currentList.value
+  },
+  set list(v: { [key: string]: StatBlock }) {
+    currentList.value = v
+    stateVersion.value++
+  },
+
+  get current(): StatBlock {
+    stateVersion.value
+    return currentState.value
+  },
+  set current(v: StatBlock) {
+    currentState.value = v
+    stateVersion.value++
+  },
 
   init(creature?: Partial<StatBlock>) {
     const data = creature ?? readJson<Partial<StatBlock>>(state.STORE_CURRENT_KEY)
@@ -368,7 +410,7 @@ export const state = {
   },
 
   set(data: Partial<StatBlock>) {
-    state.current = mergeDeepRight(
+    state.current = mergeDeep(
       state.current,
       data
     )

@@ -5,27 +5,33 @@
   "author": "zenlor",
   "license": "MIT",
   "scripts": {
-    "build": "npx rollup -c rollup.config.js -i src/standalone.ts -o standalone.js && npx rollup -c rollup.config.js -o module.js",
+    "build": "npm run css && npx rollup -c rollup.config.js && npx rollup -c rollup.config.js -o module.js",
     "test": "tsx --test test/*.test.ts",
-    "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json"
+    "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "css": "postcss src/app.css -o static/app.css"
   },
   "type": "module",
   "devDependencies": {
+    "@preact/signals": "^2.12.0",
     "@rollup/plugin-commonjs": "^24.0.1",
     "@rollup/plugin-node-resolve": "^15.0.1",
     "@rollup/plugin-typescript": "^11.0.0",
-    "@types/mithril": "^2.0.12",
     "@types/node": "^26.6.12",
-    "bss": "^1.6.4",
-    "jsoncrush": "^1.1.8",
-    "live-server": "^1.2.2",
-    "mithril": "^2.2.2",
-    "rambda": "^7.5.0",
+    "cssnano": "^10.1.1",
+    "postcss-cli": "^12.0.0",
+    "postcss-import": "^17.0.1",
+    "preact-render-to-string": "^6.8.4",
     "rollup": "^3.20.2",
     "rollup-plugin-include-sourcemaps": "^0.7.0",
     "tslib": "^2.5.0",
     "tsx": "^4.23.15",
     "typescript": "^5.0.3",
     "typescript-language-server": "^3.3.1"
+  },
+  "dependencies": {
+    "htm": "^3.1.1",
+    "lz-string": "^1.5.0",
+    "open-props": "^1.7.23",
+    "preact": "^11.3.0"
   }
 }

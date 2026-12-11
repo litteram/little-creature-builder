@@ -17,3 +17,5 @@ standalone.js
 module.js
 *.map
 .slop/
+static/app.css
+static/app.css.map

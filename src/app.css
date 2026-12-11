@@ -1,0 +1,251 @@
+/* app.css — dark D&D-ish statblock theme.
+   Build: npm run css (postcss: open-props tokens + cssnano -> static/app.css) */
+
+@import "open-props/src/index.css";
+
+:root {
+  /* our own aliases */
+  --bg: var(--gray-9);
+  --bg-raise: var(--gray-8);
+  --fg: var(--gray-1);
+  --fg-dim: var(--gray-6);
+  --accent: rgb(125, 52, 37);
+  --accent-bright: #db5f5f;
+
+  font-family: Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--fg);
+  font-size: 1rem;
+  line-height: 1.6rem;
+}
+
+.little-creature-maker {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+/* --- inputs, buttons, selects --- */
+
+input,
+textarea,
+select,
+button {
+  font-family: inherit;
+  font-size: 1.2rem;
+  line-height: 1.6rem;
+  padding: 0.4rem 0.6rem;
+  margin: 0.4rem 0.6rem;
+  border: 0;
+  background-color: var(--gray-8);
+  color: var(--fg);
+  outline: 0;
+  border-bottom: 2px dotted var(--accent);
+}
+
+input:hover,
+textarea:hover,
+select:hover {
+  border-bottom-color: var(--gray-6);
+}
+
+textarea {
+  resize: vertical;
+}
+
+select:disabled {
+  color: var(--gray-6);
+  font-style: italic;
+}
+
+button {
+  border: 2px solid var(--accent);
+  font-weight: bolder;
+  font-style: italic;
+  background: inherit;
+  color: var(--fg-dim);
+  cursor: pointer;
+}
+
+button:hover {
+  color: var(--accent-bright);
+}
+
+label {
+  display: block;
+  padding: 0.4rem 0.6rem;
+  margin: 0.4rem 0.6rem;
+  font-variant: small-caps;
+}
+
+hr {
+  border: 0;
+  height: 2px;
+  margin: 1rem 0;
+  background-image: linear-gradient(90deg, var(--accent) 0px, rgba(125, 52, 37, 0));
+}
+
+.remove {
+  color: var(--accent);
+  font-weight: bolder;
+  font-size: 1.2rem;
+  padding: 0.4rem;
+  cursor: pointer;
+}
+
+.remove:hover {
+  color: rgb(225, 52, 37);
+}
+
+/* --- statblock --- */
+
+.crc {
+  font-size: 0.8rem;
+  font-variant: small-caps;
+}
+
+.name-editor input {
+  font-size: 2rem;
+  font-weight: bold;
+}
+
+.grid-6 {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.base-properties {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.property-line {
+  margin: 0.2rem 0;
+}
+
+.abilities-block {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+}
+
+.ability-modifiers {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  margin: 0 0.8rem;
+}
+
+.ability-modifier-stat {
+  font-size: 1.4rem;
+  font-weight: bolder;
+  font-variant: small-caps;
+}
+
+.ability-modifier-score {
+  font-size: 1.3em;
+}
+
+.ability-modifier-score:hover {
+  color: var(--gray-6);
+}
+
+.actions-block {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  column-gap: 2rem;
+}
+
+.action-block {
+  align-self: start;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  column-gap: 0.6rem;
+  row-gap: 0.8rem;
+}
+
+.action-cell {
+  align-self: start;
+  margin: 0;
+  padding: 0.6rem 0;
+}
+
+.action-cell-wide {
+  align-self: start;
+  grid-column: 1 / 4;
+  margin: 0;
+  padding: 0.6rem 0;
+}
+
+.spells-block {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 2rem;
+}
+
+.spell-block {
+  align-self: start;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  column-gap: 0.6rem;
+  row-gap: 0.8rem;
+}
+
+.multiattack {
+  display: flex;
+  align-items: center;
+}
+
+.select-tag-component {
+  min-width: 16rem;
+}
+
+.permalink {
+  font-weight: bold;
+  font-style: italic;
+  color: var(--accent);
+}
+
+.permalink:hover,
+.permalink:visited {
+  color: var(--accent-bright);
+}
+
+/* --- compendium --- */
+
+.compendium-header {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr) 2rem;
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
+  background-color: var(--gray-8);
+  font-style: italic;
+}
+
+.compendium-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr) 2rem;
+  cursor: pointer;
+}
+
+.compendium-row:hover {
+  background-color: var(--gray-8);
+}
+
+.compendium-cell {
+  justify-self: stretch;
+  align-self: center;
+  padding-left: 0.6rem;
+}
+
+footer {
+  margin: 2rem 0;
+}

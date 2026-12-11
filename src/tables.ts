@@ -1,4 +1,4 @@
-import { keys } from "rambda"
+const keys = Object.keys
 
 
 export type Dies = keyof typeof dies_avg

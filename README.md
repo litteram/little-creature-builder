@@ -9,14 +9,18 @@
 ```sh
 nix develop                      # node 22 + chromium (for screenshots)
 npm install
-npm run build                    # rollup -> module.js / standalone.js
+npm run build                    # css -> static/app.css; rollup -> standalone.js + module.js
 npm run check                    # tsc --noEmit over src/ and test/
 npm test                         # node:test suite (tsx --test test/*.test.ts)
 ```
 
-The tests cover the pure logic only (statblock math in `src/model.ts`,
-`src/utils.ts`, PDF export in `src/pdf_statblock.ts`); there is no DOM
-test harness yet.
+Stack: preact + htm + @preact/signals, open-props design tokens compiled
+by postcss (cssnano minify), rollup + @rollup/plugin-typescript.
+
+The tests cover the statblock math in `src/model.ts`, `src/utils.ts`, PDF
+export in `src/pdf_statblock.ts`, plus render smoke tests of the whole UI
+against `preact-render-to-string` (a localStorage stub replaces the browser
+storage). There is no real DOM test harness yet.
 
 
 

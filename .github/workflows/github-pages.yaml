@@ -14,9 +14,9 @@ jobs:
         run: |
           npm ci
           npm run build
-          mkdir -p build
-          cp module.js standalone.js build/
-          cp index.html build/
+          mkdir -p build/static
+          cp module.js standalone.js index.html build/
+          cp static/app.css build/static/
 
       - name: Deploy 🚀
         uses: JamesIves/github-pages-deploy-action@v4
