@@ -1,10 +1,14 @@
 /* app.css — paper statblock theme.
-   Build: npm run css (postcss: open-props tokens + cssnano -> static/app.css) */
-
-@import "open-props/src/index.css";
+   Build: npm run css (postcss-import + cssnano -> static/app.css) */
 
 :root {
-  /* the desk */
+  /* the desk (cool grays, the only non-paper palette) */
+  --gray-4: #ced4da;
+  --gray-5: #adb5bd;
+  --gray-6: #868e96;
+  --gray-8: #343a40;
+  --gray-9: #212529;
+  --gray-10: #16191d;
   --desk: var(--gray-10);
   --desk-raise: var(--gray-9);
 

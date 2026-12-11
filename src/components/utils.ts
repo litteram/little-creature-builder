@@ -18,11 +18,3 @@ export function formatAbilityScore(score: number) {
   return model.modToAbilityScore(score) +
     " (" + formatModScore(score) + ") "
 }
-
-export function formatChoice(i: string | number): [string, string] {
-  return [String(i), formatString(i)]
-}
-
-export function formatChoices(i: Array<string | number> | readonly string[]): [string | number, string][] {
-  return i.map(formatChoice)
-}
