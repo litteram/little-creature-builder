@@ -403,6 +403,14 @@ input.field-input[type="number"] {
   font-size: 0.95rem;
 }
 
+/* computed save DC badge next to a dc-using spell/attack */
+.spell-dc {
+  font-size: 0.85rem;
+  font-weight: bold;
+  white-space: nowrap;
+  color: var(--accent);
+}
+
 /* library shelf rows */
 .library .lib-row {
   display: flex;
@@ -423,6 +431,11 @@ input.field-input[type="number"] {
   background: transparent;
   color: inherit;
   padding: 0.1rem 0;
+}
+
+.library .lib-row .field .field-input {
+  font-size: 0.85rem;
+  padding: 0.1rem 0.25rem;
 }
 
 .library .lib-detail {

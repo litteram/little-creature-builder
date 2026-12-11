@@ -103,16 +103,36 @@ ${abilities[0]} (spell save DC ${dc[0] ?? "?"}).
     results += ". "
   }
 
-  // Spell effects: name plus description for spells that carry one.
-  const withDescription = sb.spells.filter((s) => s.description)
-  if (withDescription.length > 0) {
+  // Spell effects: name, save DC and description for spells that carry any.
+  const notable = sb.spells.filter((s) => s.description || s.dc || s.damage_type)
+  if (notable.length > 0) {
     results += "\n"
-    for (const s of withDescription) {
-      results += `${s.name}. ${s.description}\n`
+    for (const s of notable) {
+      results += spellEffect(sb, s) + "\n"
     }
   }
 
   return results
+}
+
+/**
+ * One-line spell effect for the stat block: "Burning Hands. DC 17 INT save,
+ * fire. <description>" — the DC is the creature's own score for the chosen
+ * ability, which is what players must beat with their saving throw.
+ */
+function spellEffect(sb: StatBlock, spell: model.Spell): string {
+  const bits: string[] = []
+  const dc = model.entryDC(sb, spell.dc)
+  if (dc !== undefined) {
+    bits.push(`DC ${dc} ${spell.dc!.toUpperCase()} save`)
+  }
+  if (spell.damage_type) {
+    bits.push(bits.length > 0 ? spell.damage_type : `${spell.damage_type} damage`)
+  }
+  let line = spell.name
+  if (bits.length > 0) line += `. ${bits.join(", ")}.`
+  if (spell.description) line += ` ${spell.description}`
+  return line
 }
 
 function attacks(sb: StatBlock): string {
@@ -139,12 +159,16 @@ function attacks(sb: StatBlock): string {
   }
 
   for (let attack of sb.attacks) {
+    const dc = model.entryDC(sb, attack.dc)
     results += `${attack.name}. ${attack.description} Melee Attack: +${hitModifier} (${bestAbility}) to hit.\
 Reach ${attack.reach} ft., one target.\
   Hit: ${model.attackDamage(attack).avg} (${attack.die_num}${attack.die} + ${attack.mod}) \
-${formatString(attack.type)} damage.
-` // FIXME Melee/Reach, # targets
-  }
+${formatString(attack.type)} damage.`
+    if (dc !== undefined) {
+      results += ` On a failed ${attack.dc!.toUpperCase()} save the target takes the effect (DC ${dc}).`
+    }
+    results += "\n"
+  } // FIXME Melee/Reach, # targets
 
   return results
 }

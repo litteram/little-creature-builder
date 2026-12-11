@@ -75,6 +75,7 @@ const MultiAttacks = () => {
 
 const AttackEditor = ({ attack }: { attack: Attack }) => {
   const dmg = model.attackDamage(attack)
+  const dc = model.entryDC(state.current, attack.dc)
   return html`<div class="action-block" key=${attack.id}>
     <div class="action-head">
       <input
@@ -112,6 +113,10 @@ const AttackEditor = ({ attack }: { attack: Attack }) => {
       <${Select} label="damage" value=${attack.type} choices=${choices(tables.damage_types)}
         className="action-damage-type"
         onchange=${(type: string) => model.attack.set({ ...attack, type: type as model.DamageType })} />
+      <${Select} label="dc" value=${attack.dc ?? ""} allowFreeText
+        choices=${model.abilityNames.map((a) => ({ value: a, label: a }))}
+        onchange=${(val: string) => model.attack.set({ ...attack, dc: (val || undefined) as model.AbilityNames })} />
+      ${dc !== undefined && html`<span class="spell-dc" title="Players beat this with their saving throw">DC ${dc}</span>`}
     </div>
   </div>`
 }
@@ -158,6 +163,8 @@ const ActionsSection = () => {
 
 const SpellEditor = ({ spell }: { spell: model.Spell }) => {
   state.version
+  const sb = state.current
+  const dc = model.entryDC(sb, spell.dc)
   return html`<div class="spell-block" key=${spell.id}>
     <${Select} label="casts" value=${String(spell.times)}
       choices=${[
@@ -174,6 +181,13 @@ const SpellEditor = ({ spell }: { spell: model.Spell }) => {
       ${spell.name && html`<button type="button" class="save-entry" title=${"save " + spell.name + " to the spell library"}
         onClick=${() => void model.libraryBridge.saveSpell(spell)}>save</button>`}
     </div>
+    <${Select} label="damage" value=${spell.damage_type ?? ""} allowFreeText
+      choices=${(tables.damage_types as readonly string[]).map((t) => ({ value: t, label: t }))}
+      onchange=${(val: string) => model.spell.set(spell, { damage_type: (val || undefined) as model.DamageType })} />
+    <${Select} label="dc" value=${spell.dc ?? ""} allowFreeText
+      choices=${model.abilityNames.map((a) => ({ value: a, label: a }))}
+      onchange=${(val: string) => model.spell.set(spell, { dc: (val || undefined) as model.AbilityNames })} />
+    ${dc !== undefined && html`<span class="spell-dc" title="Players beat this with their saving throw">DC ${dc}</span>`}
     <${AutoTextarea}
       placeholder="Effect (save DC, damage, duration...)"
       value=${spell.description ?? ""}

@@ -1,7 +1,7 @@
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 
-import { createCreature, generateUid, attackDamage, modToAbilityScore, sanitize } from "../src/model.js"
+import { createCreature, generateUid, attackDamage, modToAbilityScore, sanitize, entryDC } from "../src/model.js"
 
 describe("generateUid", () => {
   it("is deterministic", () => {
@@ -174,5 +174,36 @@ describe("sanitize", () => {
     const out = sanitize({ name: "X", evil_field: "drop me", __proto__: "polluted" })
     assert.equal(out.name, "X")
     assert.equal((out as Record<string, unknown>).evil_field, undefined)
+  })
+})
+describe("entryDC", () => {
+  it("derives the save target from the creature's ability score", () => {
+    const sb = createCreature({ name: "Mage", level: 0 })
+    sb.ability_modifiers.int = 5
+    assert.equal(entryDC(sb, "int"), 20)
+    sb.ability_modifiers.int = 11
+    assert.equal(entryDC(sb, "int"), 32)
+    assert.equal(entryDC(sb, "int"), 32)
+  })
+
+  it("returns undefined without an ability or score", () => {
+    const sb = createCreature({ name: "Test", level: 0 })
+    assert.equal(entryDC(sb, undefined), undefined)
+  })
+})
+
+describe("sanitize: spell damage_type and dc", () => {
+  it("keeps valid fields and drops invalid ones", () => {
+    const out = sanitize({
+      name: "x",
+      spells: [
+        { id: "s1", name: "a", times: 1, damage_type: "fire", dc: "int" },
+        { id: "s2", name: "b", times: 1, damage_type: "nonsense", dc: "int" },
+      ],
+    })
+    // malformed rows are dropped whole, like every other list
+    assert.equal(out.spells!.length, 1)
+    assert.equal(out.spells![0].damage_type, "fire")
+    assert.equal(out.spells![0].dc, "int")
   })
 })

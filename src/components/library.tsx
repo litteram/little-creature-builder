@@ -5,9 +5,11 @@
  */
 
 import { html } from "htm/preact"
+import * as tables from "../tables.js"
 import * as model from "../model.js"
 import { library, libraryVersion, type LibraryEntry } from "../library.js"
 import { RemoveButton } from "./sections.js"
+import { Select } from "./widgets.js"
 
 const AttackRow = ({ entry }: { entry: LibraryEntry }) => {
   const data = entry.data as Omit<model.Attack, "id">
@@ -30,24 +32,31 @@ const AttackRow = ({ entry }: { entry: LibraryEntry }) => {
 }
 
 const SpellRow = ({ entry }: { entry: LibraryEntry }) => {
-  const data = entry.data as { description?: string }
+  const data = entry.data as model.SpellLibraryEntry
+  const save = (patch: Partial<model.SpellLibraryEntry>) =>
+    void model.libraryBridge.saveSpell({
+      id: entry.id, times: 0, name: entry.name, description: data.description,
+      damage_type: data.damage_type, dc: data.dc, ...patch,
+    } as model.Spell)
   return html`<div class="lib-row" key=${entry.id}>
     <input
       class="lib-name"
       placeholder="Name"
       value=${entry.name}
-      onInput=${(e: any) => void model.libraryBridge.saveSpell({
-        id: entry.id, times: 0, name: e.target.value, description: data.description,
-      })}
+      onInput=${(e: any) => save({ name: e.target.value })}
     />
     <input
       class="lib-effect"
       placeholder="Effect..."
       value=${data.description ?? ""}
-      onInput=${(e: any) => void model.libraryBridge.saveSpell({
-        id: entry.id, times: 0, name: entry.name, description: e.target.value,
-      })}
+      onInput=${(e: any) => save({ description: e.target.value })}
     />
+    <${Select} label="damage" value=${data.damage_type ?? ""} allowFreeText
+      choices=${(tables.damage_types as readonly string[]).map((t) => ({ value: t, label: t }))}
+      onchange=${(val: string) => save({ damage_type: (val || undefined) as model.DamageType })} />
+    <${Select} label="dc" value=${data.dc ?? ""} allowFreeText
+      choices=${model.abilityNames.map((a) => ({ value: a, label: a }))}
+      onchange=${(val: string) => save({ dc: (val || undefined) as model.AbilityNames })} />
     <${RemoveButton} onclick=${() => void library.remove("spell", entry.id)} />
   </div>`
 }

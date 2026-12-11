@@ -29,6 +29,10 @@ export type Attack = {
   mod: number
   type: DamageType
   reach: number
+  /** Damage type for a spell-like attack effect (no dice of its own). */
+  effect?: string
+  /** Ability the target checks against; the creature's score is the DC. */
+  dc?: AbilityNames
 }
 
 export type MultiAttack = {
@@ -52,7 +56,14 @@ export type Spell = {
   name: string
   /** Free-text effect description, reusable via the spell library. */
   description?: string
+  /** Damage type of the spell's effect, e.g. "fire". */
+  damage_type?: DamageType
+  /** Ability the target checks against; the creature's score is the DC. */
+  dc?: AbilityNames
 }
+
+/** Ability abbreviations shown on the sheet and in the PDF. */
+export const abilityNames: AbilityNames[] = ["str", "dex", "con", "int", "wis", "cha"]
 
 export type StatBlock = {
   uid: string
@@ -145,7 +156,7 @@ export function createCreature(opts: Partial<StatBlock>): StatBlock {
     wis: 0,
     cha: 0,
   }
-  const abilityNames: AbilityNames[] = ["str", "dex", "con", "int", "wis", "cha"]
+  // (abilityNames comes from the exported constant above)
   abilityNames.forEach((_name, i) => {
     ability_modifiers[role.stat_priorities[i]] = template.ability_modifiers[i]
   })
@@ -248,6 +259,19 @@ export function modToAbilityScore(mod: number): number {
   )
 }
 
+/**
+ * The ability score a player must beat for a DC-using entry: the
+ * creature's own score for that ability. E.g. a monster with INT 21
+ * casting an INT-save spell sets the target at 21. Returns undefined
+ * when no ability is chosen or the creature lacks that score.
+ */
+export function entryDC(sb: StatBlock, ability?: AbilityNames): number | undefined {
+  if (!ability) return undefined
+  const mod = sb.ability_modifiers?.[ability]
+  if (mod === undefined) return undefined
+  return modToAbilityScore(mod)
+}
+
 export function attackDamage(atk: Attack) {
   const mediumDmg = tables.dies_avg[atk.die]
   const maxDie = parseInt(atk.die.replace(/[^\d]/, ""))
@@ -300,7 +324,9 @@ export function sanitize(raw: unknown): Partial<StatBlock> {
       (a): a is Attack =>
         isObj(a) && isStr(a.id) && isStr(a.name) && isStr(a.description) &&
         isNum(a.die_num) && isStr(a.die) && a.die in tables.dies_avg &&
-        isNum(a.mod) && isStr(a.type) && isNum(a.reach)
+        isNum(a.mod) && isStr(a.type) && isNum(a.reach) &&
+        (a.effect === undefined || isStr(a.effect)) &&
+        (a.dc === undefined || (isStr(a.dc) && abilityNames.includes(a.dc as AbilityNames)))
     ) as Attack[]
   }
   if (isArr(x.multiattacks)) {
@@ -312,7 +338,10 @@ export function sanitize(raw: unknown): Partial<StatBlock> {
     out.spells = x.spells.filter(
       (s): s is Spell =>
         isObj(s) && isStr(s.id) && isStr(s.name) && isNum(s.times) &&
-        (s.description === undefined || isStr(s.description))
+        (s.description === undefined || isStr(s.description)) &&
+        (s.damage_type === undefined ||
+          (isStr(s.damage_type) && (tables.damage_types as readonly string[]).includes(s.damage_type))) &&
+        (s.dc === undefined || (isStr(s.dc) && abilityNames.includes(s.dc as AbilityNames)))
     ) as Spell[]
   }
 
@@ -568,13 +597,14 @@ export const attack = {
 }
 
 export const spell = {
-  new(entry?: { name: string; description?: string }) {
+  new(entry?: Partial<Spell>) {
     state.set({
       spells: [...state.current.spells, {
         id: randomId(),
         times: 0,
-        name: entry?.name ?? "",
-        description: entry?.description ?? "",
+        name: "",
+        description: "",
+        ...entry,
       }],
     })
     spell.sort()
@@ -585,12 +615,14 @@ export const spell = {
     const picks = library.get(kind).filter((e) => !existing.has(e.name))
     if (picks.length === 0) return
     const added = picks.map((e) => {
-      const data = e.data as { description?: string }
+      const data = e.data as Partial<Spell>
       return {
         id: randomId(),
         times: 0,
         name: e.name,
         description: data?.description ?? "",
+        damage_type: data?.damage_type,
+        dc: data?.dc,
       }
     })
     state.set({ spells: [...state.current.spells, ...added] })
@@ -651,7 +683,12 @@ export const multiattack = {
 }
 
 export type AttackLibraryEntry = Omit<Attack, "id">
-export type SpellLibraryEntry = { name: string; description?: string }
+export type SpellLibraryEntry = {
+  name: string
+  description?: string
+  damage_type?: DamageType
+  dc?: AbilityNames
+}
 
 /**
  * Library bridges: copy a creature's attack/spell into the reusable library
@@ -667,7 +704,12 @@ export const libraryBridge = {
 
   async saveSpell(sp: Spell): Promise<void> {
     const existing = library.get("spell").find((e) => e.name === sp.name && sp.name !== "")
-    const data: SpellLibraryEntry = { name: sp.name, description: sp.description ?? "" }
+    const data: SpellLibraryEntry = {
+      name: sp.name,
+      description: sp.description ?? "",
+      ...(sp.damage_type !== undefined && { damage_type: sp.damage_type }),
+      ...(sp.dc !== undefined && { dc: sp.dc }),
+    }
     await library.save("spell", { id: existing?.id, name: sp.name, data })
   },
 
