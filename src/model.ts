@@ -460,40 +460,39 @@ function randomId(): string {
 
 export const attack = {
   new() {
-    const id = randomId()
-    state.current.attacks.push({
-      id,
-      name: "",
-      die_num: 1,
-      description: "",
-      die: "d4",
-      type: "slashing",
-      mod: 0,
-      reach: 5,
+    state.set({
+      attacks: [...state.current.attacks, {
+        id: randomId(),
+        name: "",
+        die_num: 1,
+        description: "",
+        die: "d4",
+        type: "slashing",
+        mod: 0,
+        reach: 5,
+      }],
     })
   },
   remove(attack: Partial<Attack>) {
-    const attacks = state.current.attacks
-      .filter((atk) => atk.id != attack.id)
-
-    state.set({ attacks })
+    state.set({
+      attacks: state.current.attacks.filter((atk) => atk.id !== attack.id),
+    })
   },
   set(atk: Attack) {
-    const attacks = state.current.attacks
-      .map((k) => (k.id == atk.id) ? atk : k)
-
-    state.set({ attacks })
+    state.set({
+      attacks: state.current.attacks.map((k) => (k.id === atk.id ? atk : k)),
+    })
   },
-
 }
 
 export const spell = {
   new() {
-    const id = randomId()
-    state.current.spells.push({
-      id,
-      times: 0,
-      name: "",
+    state.set({
+      spells: [...state.current.spells, {
+        id: randomId(),
+        times: 0,
+        name: "",
+      }],
     })
     spell.sort()
   },
@@ -505,9 +504,16 @@ export const spell = {
     })
     spell.sort()
   },
+  set(item: Spell, patch: Partial<Spell>) {
+    state.set({
+      spells: state.current.spells.map((s) => (s.id === item.id) ? { ...s, ...patch } : s),
+    })
+    // re-sort only when the sort key changes, not on every keystroke
+    if (patch.times !== undefined) spell.sort()
+  },
   sort() {
     state.set({
-      spells: state.current.spells.sort(
+      spells: [...state.current.spells].sort(
         (a, b) => {
           if (a.times === b.times) {
             return (a.name).localeCompare(b.name)
@@ -516,6 +522,30 @@ export const spell = {
           }
         }
       )
+    })
+  },
+}
+
+export const multiattack = {
+  new() {
+    state.set({
+      multiattacks: [...state.current.multiattacks, {
+        id: state.current.attacks[0]?.id ?? "",
+        times: 2,
+      }],
+    })
+  },
+  remove(item: MultiAttack) {
+    // remove by identity, not by id: two rows may share an id
+    const idx = state.current.multiattacks.indexOf(item)
+    if (idx < 0) return
+    const list = [...state.current.multiattacks]
+    list.splice(idx, 1)
+    state.set({ multiattacks: list })
+  },
+  set(item: MultiAttack, patch: Partial<MultiAttack>) {
+    state.set({
+      multiattacks: state.current.multiattacks.map((m) => (m === item) ? { ...m, ...patch } : m),
     })
   },
 }
