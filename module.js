@@ -1597,6 +1597,8 @@
       },
   };
 
+  /** Ability abbreviations shown on the sheet and in the PDF. */
+  const abilityNames = ["str", "dex", "con", "int", "wis", "cha"];
   function templateByLevel(lvl) {
       return levels.find((i) => i.level == lvl) ?? levels[5];
   }
@@ -1648,7 +1650,7 @@
           wis: 0,
           cha: 0,
       };
-      const abilityNames = ["str", "dex", "con", "int", "wis", "cha"];
+      // (abilityNames comes from the exported constant above)
       abilityNames.forEach((_name, i) => {
           ability_modifiers[role.stat_priorities[i]] = template.ability_modifiers[i];
       });
@@ -1731,6 +1733,20 @@
   function modToAbilityScore(mod) {
       return 10 + Math.floor(mod * 2);
   }
+  /**
+   * The ability score a player must beat for a DC-using entry: the
+   * creature's own score for that ability. E.g. a monster with INT 21
+   * casting an INT-save spell sets the target at 21. Returns undefined
+   * when no ability is chosen or the creature lacks that score.
+   */
+  function entryDC(sb, ability) {
+      if (!ability)
+          return undefined;
+      const mod = sb.ability_modifiers?.[ability];
+      if (mod === undefined)
+          return undefined;
+      return modToAbilityScore(mod);
+  }
   function attackDamage(atk) {
       const mediumDmg = dies_avg[atk.die];
       const maxDie = parseInt(atk.die.replace(/[^\d]/, ""));
@@ -1782,14 +1798,19 @@
       if (isArr(x.attacks)) {
           out.attacks = x.attacks.filter((a) => isObj(a) && isStr(a.id) && isStr(a.name) && isStr(a.description) &&
               isNum(a.die_num) && isStr(a.die) && a.die in dies_avg &&
-              isNum(a.mod) && isStr(a.type) && isNum(a.reach));
+              isNum(a.mod) && isStr(a.type) && isNum(a.reach) &&
+              (a.effect === undefined || isStr(a.effect)) &&
+              (a.dc === undefined || (isStr(a.dc) && abilityNames.includes(a.dc))));
       }
       if (isArr(x.multiattacks)) {
           out.multiattacks = x.multiattacks.filter((a) => isObj(a) && isStr(a.id) && isNum(a.times));
       }
       if (isArr(x.spells)) {
           out.spells = x.spells.filter((s) => isObj(s) && isStr(s.id) && isStr(s.name) && isNum(s.times) &&
-              (s.description === undefined || isStr(s.description)));
+              (s.description === undefined || isStr(s.description)) &&
+              (s.damage_type === undefined ||
+                  (isStr(s.damage_type) && damage_types.includes(s.damage_type))) &&
+              (s.dc === undefined || (isStr(s.dc) && abilityNames.includes(s.dc))));
       }
       if (isObj(x.properties)) {
           const props = {};
@@ -2036,8 +2057,9 @@
               spells: [...state.current.spells, {
                       id: randomId(),
                       times: 0,
-                      name: entry?.name ?? "",
-                      description: entry?.description ?? "",
+                      name: "",
+                      description: "",
+                      ...entry,
                   }],
           });
           spell.sort();
@@ -2055,6 +2077,8 @@
                   times: 0,
                   name: e.name,
                   description: data?.description ?? "",
+                  damage_type: data?.damage_type,
+                  dc: data?.dc,
               };
           });
           state.set({ spells: [...state.current.spells, ...added] });
@@ -2124,7 +2148,12 @@
       },
       async saveSpell(sp) {
           const existing = library.get("spell").find((e) => e.name === sp.name && sp.name !== "");
-          const data = { name: sp.name, description: sp.description ?? "" };
+          const data = {
+              name: sp.name,
+              description: sp.description ?? "",
+              ...(sp.damage_type !== undefined && { damage_type: sp.damage_type }),
+              ...(sp.dc !== undefined && { dc: sp.dc }),
+          };
           await library.save("spell", { id: existing?.id, name: sp.name, data });
       },
       /** Load every library kind; call once at startup. */
@@ -2401,15 +2430,36 @@ ${abilities[0]} (spell save DC ${dc[0] ?? "?"}).
           results += spells[times].join(", ");
           results += ". ";
       }
-      // Spell effects: name plus description for spells that carry one.
-      const withDescription = sb.spells.filter((s) => s.description);
-      if (withDescription.length > 0) {
+      // Spell effects: name, save DC and description for spells that carry any.
+      const notable = sb.spells.filter((s) => s.description || s.dc || s.damage_type);
+      if (notable.length > 0) {
           results += "\n";
-          for (const s of withDescription) {
-              results += `${s.name}. ${s.description}\n`;
+          for (const s of notable) {
+              results += spellEffect(sb, s) + "\n";
           }
       }
       return results;
+  }
+  /**
+   * One-line spell effect for the stat block: "Burning Hands. DC 17 INT save,
+   * fire. <description>" — the DC is the creature's own score for the chosen
+   * ability, which is what players must beat with their saving throw.
+   */
+  function spellEffect(sb, spell) {
+      const bits = [];
+      const dc = entryDC(sb, spell.dc);
+      if (dc !== undefined) {
+          bits.push(`DC ${dc} ${spell.dc.toUpperCase()} save`);
+      }
+      if (spell.damage_type) {
+          bits.push(bits.length > 0 ? spell.damage_type : `${spell.damage_type} damage`);
+      }
+      let line = spell.name;
+      if (bits.length > 0)
+          line += `. ${bits.join(", ")}.`;
+      if (spell.description)
+          line += ` ${spell.description}`;
+      return line;
   }
   function attacks(sb) {
       let results = "Attacks\n";
@@ -2432,12 +2482,16 @@ ${abilities[0]} (spell save DC ${dc[0] ?? "?"}).
           results += ".\n";
       }
       for (let attack of sb.attacks) {
+          const dc = entryDC(sb, attack.dc);
           results += `${attack.name}. ${attack.description} Melee Attack: +${hitModifier} (${bestAbility}) to hit.\
 Reach ${attack.reach} ft., one target.\
   Hit: ${attackDamage(attack).avg} (${attack.die_num}${attack.die} + ${attack.mod}) \
-${formatString(attack.type)} damage.
-`; // FIXME Melee/Reach, # targets
-      }
+${formatString(attack.type)} damage.`;
+          if (dc !== undefined) {
+              results += ` On a failed ${attack.dc.toUpperCase()} save the target takes the effect (DC ${dc}).`;
+          }
+          results += "\n";
+      } // FIXME Melee/Reach, # targets
       return results;
   }
   function pdfStatblock(sb) {
@@ -2547,6 +2601,7 @@ ${attacks(sb)}
   };
   const AttackEditor = ({ attack: attack$1 }) => {
       const dmg = attackDamage(attack$1);
+      const dc = entryDC(state.current, attack$1.dc);
       return m$3 `<div class="action-block" key=${attack$1.id}>
     <div class="action-head">
       <input
@@ -2584,6 +2639,10 @@ ${attacks(sb)}
       <${Select} label="damage" value=${attack$1.type} choices=${choices(damage_types)}
         className="action-damage-type"
         onchange=${(type) => attack.set({ ...attack$1, type: type })} />
+      <${Select} label="dc" value=${attack$1.dc ?? ""} allowFreeText
+        choices=${abilityNames.map((a) => ({ value: a, label: a }))}
+        onchange=${(val) => attack.set({ ...attack$1, dc: (val || undefined) })} />
+      ${dc !== undefined && m$3 `<span class="spell-dc" title="Players beat this with their saving throw">DC ${dc}</span>`}
     </div>
   </div>`;
   };
@@ -2628,6 +2687,8 @@ ${attacks(sb)}
   <//>`;
   };
   const SpellEditor = ({ spell: spell$1 }) => {
+      const sb = state.current;
+      const dc = entryDC(sb, spell$1.dc);
       return m$3 `<div class="spell-block" key=${spell$1.id}>
     <${Select} label="casts" value=${String(spell$1.times)}
       choices=${[
@@ -2644,6 +2705,13 @@ ${attacks(sb)}
       ${spell$1.name && m$3 `<button type="button" class="save-entry" title=${"save " + spell$1.name + " to the spell library"}
         onClick=${() => void libraryBridge.saveSpell(spell$1)}>save</button>`}
     </div>
+    <${Select} label="damage" value=${spell$1.damage_type ?? ""} allowFreeText
+      choices=${damage_types.map((t) => ({ value: t, label: t }))}
+      onchange=${(val) => spell.set(spell$1, { damage_type: (val || undefined) })} />
+    <${Select} label="dc" value=${spell$1.dc ?? ""} allowFreeText
+      choices=${abilityNames.map((a) => ({ value: a, label: a }))}
+      onchange=${(val) => spell.set(spell$1, { dc: (val || undefined) })} />
+    ${dc !== undefined && m$3 `<span class="spell-dc" title="Players beat this with their saving throw">DC ${dc}</span>`}
     <${AutoTextarea}
       placeholder="Effect (save DC, damage, duration...)"
       value=${spell$1.description ?? ""}
@@ -2787,23 +2855,29 @@ ${attacks(sb)}
   };
   const SpellRow = ({ entry }) => {
       const data = entry.data;
+      const save = (patch) => void libraryBridge.saveSpell({
+          id: entry.id, times: 0, name: entry.name, description: data.description,
+          damage_type: data.damage_type, dc: data.dc, ...patch,
+      });
       return m$3 `<div class="lib-row" key=${entry.id}>
     <input
       class="lib-name"
       placeholder="Name"
       value=${entry.name}
-      onInput=${(e) => void libraryBridge.saveSpell({
-        id: entry.id, times: 0, name: e.target.value, description: data.description,
-    })}
+      onInput=${(e) => save({ name: e.target.value })}
     />
     <input
       class="lib-effect"
       placeholder="Effect..."
       value=${data.description ?? ""}
-      onInput=${(e) => void libraryBridge.saveSpell({
-        id: entry.id, times: 0, name: entry.name, description: e.target.value,
-    })}
+      onInput=${(e) => save({ description: e.target.value })}
     />
+    <${Select} label="damage" value=${data.damage_type ?? ""} allowFreeText
+      choices=${damage_types.map((t) => ({ value: t, label: t }))}
+      onchange=${(val) => save({ damage_type: (val || undefined) })} />
+    <${Select} label="dc" value=${data.dc ?? ""} allowFreeText
+      choices=${abilityNames.map((a) => ({ value: a, label: a }))}
+      onchange=${(val) => save({ dc: (val || undefined) })} />
     <${RemoveButton} onclick=${() => void library.remove("spell", entry.id)} />
   </div>`;
   };
